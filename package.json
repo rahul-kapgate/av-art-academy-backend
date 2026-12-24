@@ -9,8 +9,7 @@
   "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "start": "node src/server.js",
-    "dev": "cross-env NODE_ENV=development nodemon src/server.js",
-    "test:orm": "node --test tests/orm-harness/test-orm.js"
+    "dev": "cross-env NODE_ENV=development nodemon src/server.js"
   },
   "dependencies": {
     "@apidevtools/swagger-parser": "^13.0.0",
