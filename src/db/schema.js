@@ -1,0 +1,210 @@
+import { pgTable, index, foreignKey, check, uuid, varchar, text, timestamp, integer, unique, uniqueIndex, inet, boolean, bigint, char, jsonb } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+
+
+
+export const otpVerifications = pgTable("otp_verifications", {
+	otpId: uuid("otp_id").defaultRandom().primaryKey().notNull(),
+	pendingUserId: uuid("pending_user_id"),
+	purpose: varchar({ length: 50 }).notNull(),
+	otpHash: text("otp_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	attempts: integer().default(0).notNull(),
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	userId: uuid("user_id"),
+}, (table) => [
+	index("idx_otp_forgot_password_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((purpose)::text = 'forgot_password'::text)`),
+	foreignKey({
+			columns: [table.pendingUserId],
+			foreignColumns: [pendingUsers.id],
+			name: "fk_otp_pending_user"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "fk_otp_user"
+		}).onDelete("cascade"),
+	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
+	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying])::text[])`),
+]);
+
+export const pendingUsers = pgTable("pending_users", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	email: varchar({ length: 255 }).notNull(),
+	mobile: varchar({ length: 15 }),
+	passwordHash: text("password_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	unique("pending_users_email_unique").on(table.email),
+]);
+
+export const passwordResetSessions = pgTable("password_reset_sessions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	tokenHash: text("token_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	consumedAt: timestamp("consumed_at", { withTimezone: true, mode: 'date' }),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_password_reset_sessions_active").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`((consumed_at IS NULL) AND (revoked_at IS NULL))`),
+	index("idx_password_reset_sessions_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "fk_password_reset_user"
+		}).onDelete("cascade"),
+	unique("password_reset_sessions_token_unique").on(table.tokenHash),
+]);
+
+export const userSessions = pgTable("user_sessions", {
+	sessionId: uuid("session_id").defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	refreshTokenHash: text("refresh_token_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }),
+	ipAddress: inet("ip_address"),
+	userAgent: text("user_agent"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	deviceId: uuid("device_id"),
+	deviceName: varchar("device_name", { length: 150 }),
+	platform: varchar({ length: 20 }),
+	lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: 'date' }),
+	revokedReason: varchar("revoked_reason", { length: 50 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("idx_user_sessions_active_device").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.deviceId.asc().nullsLast().op("uuid_ops")).where(sql`((revoked_at IS NULL) AND (device_id IS NOT NULL))`),
+	index("idx_user_sessions_active_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(revoked_at IS NULL)`),
+	index("idx_user_sessions_device_id").using("btree", table.deviceId.asc().nullsLast().op("uuid_ops")),
+	index("idx_user_sessions_expires_at").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")),
+	uniqueIndex("idx_user_sessions_refresh_token_hash").using("btree", table.refreshTokenHash.asc().nullsLast().op("text_ops")),
+	index("idx_user_sessions_user_id").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "fk_user_sessions_user"
+		}).onDelete("cascade"),
+	check("user_sessions_platform_check", sql`(platform IS NULL) OR ((platform)::text = ANY ((ARRAY['web'::character varying, 'android'::character varying, 'ios'::character varying])::text[]))`),
+]);
+
+export const users = pgTable("users", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	email: varchar({ length: 255 }).notNull(),
+	mobile: varchar({ length: 15 }),
+	profilePicture: text("profile_picture"),
+	googleId: varchar("google_id", { length: 255 }),
+	authProvider: varchar("auth_provider", { length: 20 }).default('email').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	passwordHash: text("password_hash"),
+	passwordChangedAt: timestamp("password_changed_at", { withTimezone: true, mode: 'date' }),
+	roleId: uuid("role_id").notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.roleId],
+			foreignColumns: [roles.id],
+			name: "fk_users_role"
+		}),
+	unique("users_email_unique").on(table.email),
+	unique("users_mobile_unique").on(table.mobile),
+	unique("users_google_id_unique").on(table.googleId),
+	check("users_auth_provider_check", sql`(auth_provider)::text = ANY ((ARRAY['email'::character varying, 'google'::character varying, 'both'::character varying])::text[])`),
+]);
+
+export const roles = pgTable("roles", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 50 }).notNull(),
+	slug: varchar({ length: 50 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	unique("roles_name_unique").on(table.name),
+	unique("roles_slug_unique").on(table.slug),
+]);
+
+export const courses = pgTable("courses", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	title: varchar({ length: 180 }).notNull(),
+	slug: varchar({ length: 200 }).notNull(),
+	shortDescription: varchar("short_description", { length: 500 }),
+	thumbnailPath: text("thumbnail_path"),
+	status: varchar({ length: 20 }).default('draft').notNull(),
+	visibility: varchar({ length: 20 }).default('public').notNull(),
+	isFree: boolean("is_free").default(false).notNull(),
+	// Preserve PostgreSQL bigint precision.
+	priceAmount: bigint("price_amount", { mode: "bigint" }).default(0).notNull(),
+	// Preserve PostgreSQL bigint precision.
+	salePriceAmount: bigint("sale_price_amount", { mode: "bigint" }),
+	currency: char({ length: 3 }).default('INR').notNull(),
+	accessType: varchar("access_type", { length: 20 }).default('lifetime').notNull(),
+	accessDurationDays: integer("access_duration_days"),
+	accessEndAt: timestamp("access_end_at", { withTimezone: true, mode: 'date' }),
+	createdBy: uuid("created_by").notNull(),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'date' }),
+	archivedAt: timestamp("archived_at", { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	thumbnailFileId: text("thumbnail_file_id"),
+	thumbnailUrl: text("thumbnail_url"),
+}, (table) => [
+	index("idx_courses_created_by").using("btree", table.createdBy.asc().nullsLast().op("uuid_ops")),
+	index("idx_courses_public_catalog").using("btree", table.publishedAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`(((status)::text = 'published'::text) AND ((visibility)::text = 'public'::text))`),
+	index("idx_courses_published_at").using("btree", table.publishedAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("idx_courses_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	index("idx_courses_status_visibility").using("btree", table.status.asc().nullsLast().op("text_ops"), table.visibility.asc().nullsLast().op("text_ops")),
+	index("idx_courses_visibility").using("btree", table.visibility.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "fk_courses_created_by"
+		}).onDelete("restrict"),
+	unique("courses_slug_unique").on(table.slug),
+	check("courses_access_configuration_check", sql`(((access_type)::text = 'lifetime'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NULL)) OR (((access_type)::text = 'duration'::text) AND (access_duration_days IS NOT NULL) AND (access_duration_days > 0) AND (access_end_at IS NULL)) OR (((access_type)::text = 'fixed_date'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NOT NULL))`),
+	check("courses_access_type_check", sql`(access_type)::text = ANY ((ARRAY['lifetime'::character varying, 'duration'::character varying, 'fixed_date'::character varying])::text[])`),
+	check("courses_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("courses_free_paid_price_check", sql`((is_free = true) AND (price_amount = 0) AND (sale_price_amount IS NULL)) OR ((is_free = false) AND (price_amount > 0))`),
+	check("courses_price_non_negative_check", sql`price_amount >= 0`),
+	check("courses_sale_price_check", sql`(sale_price_amount IS NULL) OR ((sale_price_amount > 0) AND (sale_price_amount < price_amount))`),
+	check("courses_sale_price_non_negative_check", sql`(sale_price_amount IS NULL) OR (sale_price_amount >= 0)`),
+	check("courses_slug_format_check", sql`(slug)::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text`),
+	check("courses_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying])::text[])`),
+	check("courses_visibility_check", sql`(visibility)::text = ANY ((ARRAY['public'::character varying, 'unlisted'::character varying])::text[])`),
+]);
+
+export const courseDetails = pgTable("course_details", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	subtitle: varchar({ length: 255 }),
+	description: text(),
+	bannerPath: text("banner_path"),
+	category: varchar({ length: 100 }),
+	level: varchar({ length: 50 }),
+	language: varchar({ length: 100 }),
+	whatYouWillLearn: jsonb("what_you_will_learn").default([]).notNull(),
+	courseIncludes: jsonb("course_includes").default([]).notNull(),
+	courseHighlights: jsonb("course_highlights").default([]).notNull(),
+	estimatedDurationMinutes: integer("estimated_duration_minutes"),
+	certificateAvailable: boolean("certificate_available").default(false).notNull(),
+	liveClassesAvailable: boolean("live_classes_available").default(false).notNull(),
+	whatsappContact: varchar("whatsapp_contact", { length: 20 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	bannerFileId: text("banner_file_id"),
+	bannerUrl: text("banner_url"),
+}, (table) => [
+	index("idx_course_details_category").using("btree", table.category.asc().nullsLast().op("text_ops")),
+	index("idx_course_details_course_id").using("btree", table.courseId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.courseId],
+			foreignColumns: [courses.id],
+			name: "fk_course_details_course"
+		}).onDelete("cascade"),
+	unique("course_details_course_unique").on(table.courseId),
+	check("course_details_duration_check", sql`(estimated_duration_minutes IS NULL) OR (estimated_duration_minutes >= 0)`),
+	check("course_details_highlights_array_check", sql`jsonb_typeof(course_highlights) = 'array'::text`),
+	check("course_details_includes_array_check", sql`jsonb_typeof(course_includes) = 'array'::text`),
+	check("course_details_learning_array_check", sql`jsonb_typeof(what_you_will_learn) = 'array'::text`),
+]);

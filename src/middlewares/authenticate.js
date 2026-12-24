@@ -1,4 +1,7 @@
-import { pool } from "../config/database.js";
+import { db } from "../config/database.js";
+import { and, eq } from "drizzle-orm";
+import { userSessions, users, roles } from "../db/schema.js";
+import { fields } from "../db/fields.js";
 
 import AppError from "../utils/AppError.js";
 
@@ -32,45 +35,17 @@ export const authenticate = async (req, res, next) => {
     throw invalidSession();
   }
 
-  const result = await pool.query(
-    `
-    SELECT
-      s.session_id,
-      s.user_id,
-      s.device_id,
-      s.device_name,
-      s.platform,
-      s.expires_at,
-      s.revoked_at,
-
-      u.name,
-      u.email,
-      u.mobile,
-      u.profile_picture,
-      u.password_changed_at,
-
-      r.id AS role_id,
-      r.name AS role_name,
-      r.slug AS role_slug
-
-    FROM public.user_sessions s
-
-    INNER JOIN public.users u
-      ON u.id = s.user_id
-
-    INNER JOIN public.roles r
-      ON r.id = u.role_id
-
-    WHERE
-      s.session_id = $1
-      AND s.user_id = $2
-
-    LIMIT 1
-  `,
-    [payload.sid, payload.sub],
-  );
-
-  const session = result.rows[0];
+  const [session] = await db.select({
+    ...fields(userSessions, "session_id", "user_id", "device_id", "device_name",
+      "platform", "expires_at", "revoked_at"),
+    ...fields(users, "name", "email", "mobile", "profile_picture", "password_changed_at"),
+    role_id: roles.id,
+    role_name: roles.name,
+    role_slug: roles.slug,
+  }).from(userSessions).innerJoin(users, eq(users.id, userSessions.userId))
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(eq(userSessions.sessionId, payload.sid), eq(userSessions.userId, payload.sub)))
+    .limit(1);
 
   if (
     !session ||

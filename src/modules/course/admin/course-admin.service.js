@@ -1,4 +1,6 @@
-import { pool } from "../../../config/database.js";
+import { eq } from "drizzle-orm";
+import { courses } from "../../../db/schema.js";
+import { acquireTransactionClient } from "../../../config/database.js";
 
 import { generateCourseSlug } from "../shared/courseSlug.js";
 
@@ -101,10 +103,10 @@ const validateCourseForPublish = ({ course, details }) => {
 export const createAdminCourse = async ({ input, adminUserId }) => {
   const baseSlug = generateCourseSlug(input.title);
 
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     /*
      * Prevent concurrent course creates
@@ -138,7 +140,7 @@ export const createAdminCourse = async ({ input, adminUserId }) => {
       client,
     );
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return {
       course,
@@ -146,7 +148,7 @@ export const createAdminCourse = async ({ input, adminUserId }) => {
     };
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore rollback error
     }
@@ -158,31 +160,17 @@ export const createAdminCourse = async ({ input, adminUserId }) => {
 };
 
 export const updateAdminCourseDetails = async ({ courseId, input }) => {
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     /*
      * Lock the course while its
      * details are being updated.
      */
-    const result = await client.query(
-      `
-            SELECT
-              id,
-              status
-
-            FROM public.courses
-
-            WHERE id = $1
-
-            FOR UPDATE
-          `,
-      [courseId],
-    );
-
-    const course = result.rows[0];
+    const [course] = await client.select({ id: courses.id, status: courses.status })
+      .from(courses).where(eq(courses.id, courseId)).for("update");
 
     if (!course) {
       throw new AppError("Course not found.", 404, {
@@ -206,12 +194,12 @@ export const updateAdminCourseDetails = async ({ courseId, input }) => {
       });
     }
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return details;
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore rollback failure
     }
@@ -223,10 +211,10 @@ export const updateAdminCourseDetails = async ({ courseId, input }) => {
 };
 
 export const updateAdminCourse = async ({ courseId, input }) => {
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     const currentCourse = await getCourseForUpdate(courseId, client);
 
@@ -273,12 +261,12 @@ export const updateAdminCourse = async ({ courseId, input }) => {
 
     const updatedCourse = await updateCourse(courseId, input, client);
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return updatedCourse;
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore rollback error
     }
@@ -290,10 +278,10 @@ export const updateAdminCourse = async ({ courseId, input }) => {
 };
 
 export const publishAdminCourse = async ({ courseId }) => {
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     const data = await getCourseForPublish(courseId, client);
 
@@ -309,7 +297,7 @@ export const publishAdminCourse = async ({ courseId }) => {
      * Keep endpoint idempotent.
      */
     if (data.course.status === "published") {
-      await client.query("COMMIT");
+      await client.commit();
 
       return data.course;
     }
@@ -322,12 +310,12 @@ export const publishAdminCourse = async ({ courseId }) => {
 
     const course = await publishCourse(courseId, client);
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return course;
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore
     }
@@ -339,10 +327,10 @@ export const publishAdminCourse = async ({ courseId }) => {
 };
 
 export const archiveAdminCourse = async ({ courseId }) => {
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     const data = await getCourseForPublish(courseId, client);
 
@@ -358,7 +346,7 @@ export const archiveAdminCourse = async ({ courseId }) => {
      * Treat as success.
      */
     if (data.course.status === "archived") {
-      await client.query("COMMIT");
+      await client.commit();
 
       return data.course;
     }
@@ -377,12 +365,12 @@ export const archiveAdminCourse = async ({ courseId }) => {
 
     const course = await archiveCourse(courseId, client);
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return course;
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore
     }

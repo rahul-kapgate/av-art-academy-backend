@@ -1,96 +1,33 @@
-import { pool } from "../../../config/database.js";
+import { db } from "../../../config/database.js";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { courses, courseDetails } from "../../../db/schema.js";
+import { fields } from "../../../db/fields.js";
+
+const publicFields = {
+  ...fields(courses, "id", "title", "slug", "short_description", "thumbnail_path",
+    "thumbnail_url", "is_free", "price_amount", "sale_price_amount"),
+  currency: sql`TRIM(${courses.currency})`,
+};
+const publicCourse = and(eq(courses.status, "published"), eq(courses.visibility, "public"));
 
 export const findPublicCourses = async () => {
-  const query = `
-    SELECT
-      c.id,
-      c.title,
-      c.slug,
-      c.short_description,
-      c.thumbnail_path,
-      c.thumbnail_url,
-
-      c.is_free,
-      c.price_amount,
-      c.sale_price_amount,
-      TRIM(c.currency) AS currency,
-
-      cd.estimated_duration_minutes,
-      cd.course_includes
-
-    FROM courses c
-
-    INNER JOIN course_details cd
-      ON cd.course_id = c.id
-
-    WHERE
-      c.status = 'published'
-      AND c.visibility = 'public'
-
-    ORDER BY
-      c.published_at DESC NULLS LAST,
-      c.created_at DESC
-  `;
-
-  const result = await pool.query(query);
-
-  return result.rows;
+  return db.select({
+    ...publicFields,
+    ...fields(courseDetails, "estimated_duration_minutes", "course_includes"),
+  }).from(courses).innerJoin(courseDetails, eq(courseDetails.courseId, courses.id))
+    .where(publicCourse)
+    .orderBy(sql`${courses.publishedAt} DESC NULLS LAST`, desc(courses.createdAt));
 };
 
 export const findPublicCourseBySlug = async (slug) => {
-  const query = `
-    SELECT
-      c.id,
-      c.title,
-      c.slug,
-      c.short_description,
-      c.thumbnail_path,
-      c.thumbnail_url,
-
-      c.is_free,
-      c.price_amount,
-      c.sale_price_amount,
-      TRIM(c.currency) AS currency,
-
-      c.access_type,
-      c.access_duration_days,
-      c.access_end_at,
-      c.published_at,
-
-      cd.subtitle,
-      cd.description,
-      cd.banner_path,
-      cd.banner_url,
-
-      cd.category,
-      cd.level,
-      cd.language,
-
-      cd.what_you_will_learn,
-      cd.course_includes,
-      cd.course_highlights,
-
-      cd.estimated_duration_minutes,
-
-      cd.certificate_available,
-      cd.live_classes_available,
-
-      cd.whatsapp_contact
-
-    FROM courses c
-
-    INNER JOIN course_details cd
-      ON cd.course_id = c.id
-
-    WHERE
-      c.slug = $1
-      AND c.status = 'published'
-      AND c.visibility = 'public'
-
-    LIMIT 1
-  `;
-
-  const result = await pool.query(query, [slug]);
-
-  return result.rows[0] ?? null;
+  const [course] = await db.select({
+    ...publicFields,
+    ...fields(courses, "access_type", "access_duration_days", "access_end_at", "published_at"),
+    ...fields(courseDetails, "subtitle", "description", "banner_path", "banner_url",
+      "category", "level", "language", "what_you_will_learn", "course_includes",
+      "course_highlights", "estimated_duration_minutes", "certificate_available",
+      "live_classes_available", "whatsapp_contact"),
+  }).from(courses).innerJoin(courseDetails, eq(courseDetails.courseId, courses.id))
+    .where(and(eq(courses.slug, slug), publicCourse)).limit(1);
+  return course ?? null;
 };

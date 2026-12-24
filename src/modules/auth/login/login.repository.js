@@ -1,113 +1,30 @@
-import { pool } from "../../../config/database.js";
+import { db } from "../../../config/database.js";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { users, userSessions } from "../../../db/schema.js";
+import { fields } from "../../../db/fields.js";
 
-export const findUserByEmail = async (email, db = pool) => {
-  const result = await db.query(
-    `
-      SELECT
-        id,
-        name,
-        email,
-        mobile,
-        profile_picture,
-        auth_provider,
-        password_hash,
-        password_changed_at
-
-      FROM public.users
-
-      WHERE LOWER(email) = LOWER($1)
-
-      LIMIT 1
-    `,
-    [email],
-  );
-
-  return result.rows[0] ?? null;
+export const findUserByEmail = async (email, client = db) => {
+  const [user] = await client.select(fields(users,
+    "id", "name", "email", "mobile", "profile_picture", "auth_provider",
+    "password_hash", "password_changed_at",
+  )).from(users).where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
+  return user ?? null;
 };
 
 export const revokeSameDeviceSession = async ({ userId, deviceId }, client) => {
-  await client.query(
-    `
-      UPDATE public.user_sessions
-
-      SET
-        revoked_at = NOW(),
-        revoked_reason = 'same_device_login',
-        updated_at = NOW()
-
-      WHERE user_id = $1
-        AND device_id = $2
-        AND revoked_at IS NULL
-    `,
-    [userId, deviceId],
-  );
+  await client.update(userSessions).set({
+    revokedAt: sql`NOW()`, revokedReason: "same_device_login", updatedAt: sql`NOW()`,
+  }).where(and(eq(userSessions.userId, userId), eq(userSessions.deviceId, deviceId),
+    isNull(userSessions.revokedAt)));
 };
 
-export const createSession = async (
-  {
-    userId,
-    refreshTokenHash,
-    expiresAt,
-    deviceId,
-    deviceName,
-    platform,
-    ipAddress,
-    userAgent,
-  },
-  client,
-) => {
-  const result = await client.query(
-    `
-      INSERT INTO public.user_sessions
-      (
-        user_id,
-        refresh_token_hash,
-        expires_at,
-
-        device_id,
-        device_name,
-        platform,
-
-        last_used_at,
-        ip_address,
-        user_agent
-      )
-
-      VALUES
-      (
-        $1,
-        $2,
-        $3,
-        $4,
-        $5,
-        $6,
-        NOW(),
-        $7,
-        $8
-      )
-
-      RETURNING
-        session_id,
-        user_id,
-        device_id,
-        device_name,
-        platform,
-        expires_at,
-        created_at
-    `,
-    [
-      userId,
-      refreshTokenHash,
-      expiresAt,
-
-      deviceId,
-      deviceName ?? null,
-      platform,
-
-      ipAddress ?? null,
-      userAgent ?? null,
-    ],
-  );
-
-  return result.rows[0];
+export const createSession = async ({
+  userId, refreshTokenHash, expiresAt, deviceId, deviceName, platform, ipAddress, userAgent,
+}, client) => {
+  const [session] = await client.insert(userSessions).values({
+    userId, refreshTokenHash, expiresAt, deviceId, deviceName: deviceName ?? null,
+    platform, lastUsedAt: sql`NOW()`, ipAddress: ipAddress ?? null, userAgent: userAgent ?? null,
+  }).returning(fields(userSessions, "session_id", "user_id", "device_id", "device_name",
+    "platform", "expires_at", "created_at"));
+  return session;
 };

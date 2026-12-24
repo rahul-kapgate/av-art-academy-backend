@@ -1,4 +1,5 @@
-import { pool } from "../../../config/database.js";
+import { sql } from "drizzle-orm";
+import { acquireTransactionClient } from "../../../config/database.js";
 
 import { env } from "../../../config/env.js";
 
@@ -56,25 +57,18 @@ export const loginUser = async ({
 
   const expiresAt = addDays(new Date(), env.sessionExpiryDays);
 
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   let session;
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     /*
      * Prevent two simultaneous logins
      * for same user/device.
      */
-    await client.query(
-      `
-        SELECT pg_advisory_xact_lock(
-          hashtext($1)
-        )
-      `,
-      [`${user.id}:${deviceId}`],
-    );
+    await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${user.id}:${deviceId}`}))`);
 
     await revokeSameDeviceSession(
       {
@@ -102,9 +96,9 @@ export const loginUser = async ({
       client,
     );
 
-    await client.query("COMMIT");
+    await client.commit();
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.rollback();
 
     throw error;
   } finally {

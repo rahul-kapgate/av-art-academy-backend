@@ -1,6 +1,4 @@
-import {
-  pool,
-} from "../../../config/database.js";
+import { acquireTransactionClient } from "../../../config/database.js";
 
 import {
   env,
@@ -58,15 +56,13 @@ export const refreshSession =
       );
 
     const client =
-      await pool.connect();
+      await acquireTransactionClient();
 
     let session;
     let committed = false;
 
     try {
-      await client.query(
-        "BEGIN"
-      );
+      await client.begin();
 
       session =
         await getSessionForRefresh(
@@ -98,9 +94,7 @@ export const refreshSession =
           client
         );
 
-        await client.query(
-          "COMMIT"
-        );
+        await client.commit();
 
         committed = true;
 
@@ -130,9 +124,7 @@ export const refreshSession =
           client
         );
 
-        await client.query(
-          "COMMIT"
-        );
+        await client.commit();
 
         committed = true;
 
@@ -153,16 +145,12 @@ export const refreshSession =
         client
       );
 
-      await client.query(
-        "COMMIT"
-      );
+      await client.commit();
 
       committed = true;
     } catch (error) {
       if (!committed) {
-        await client.query(
-          "ROLLBACK"
-        );
+        await client.rollback();
       }
 
       throw error;
