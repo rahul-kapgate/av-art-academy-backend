@@ -27,7 +27,7 @@ export const otpVerifications = pgTable("otp_verifications", {
 		}).onDelete("cascade"),
 	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
 	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying])::text[])`),
-]);
+]).enableRLS();
 
 export const pendingUsers = pgTable("pending_users", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -39,7 +39,7 @@ export const pendingUsers = pgTable("pending_users", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
 	unique("pending_users_email_unique").on(table.email),
-]);
+]).enableRLS();
 
 export const passwordResetSessions = pgTable("password_reset_sessions", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -58,7 +58,7 @@ export const passwordResetSessions = pgTable("password_reset_sessions", {
 			name: "fk_password_reset_user"
 		}).onDelete("cascade"),
 	unique("password_reset_sessions_token_unique").on(table.tokenHash),
-]);
+]).enableRLS();
 
 export const userSessions = pgTable("user_sessions", {
 	sessionId: uuid("session_id").defaultRandom().primaryKey().notNull(),
@@ -88,7 +88,7 @@ export const userSessions = pgTable("user_sessions", {
 			name: "fk_user_sessions_user"
 		}).onDelete("cascade"),
 	check("user_sessions_platform_check", sql`(platform IS NULL) OR ((platform)::text = ANY ((ARRAY['web'::character varying, 'android'::character varying, 'ios'::character varying])::text[]))`),
-]);
+]).enableRLS();
 
 export const users = pgTable("users", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -113,7 +113,7 @@ export const users = pgTable("users", {
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),
 	check("users_auth_provider_check", sql`(auth_provider)::text = ANY ((ARRAY['email'::character varying, 'google'::character varying, 'both'::character varying])::text[])`),
-]);
+]).enableRLS();
 
 export const roles = pgTable("roles", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -123,7 +123,7 @@ export const roles = pgTable("roles", {
 }, (table) => [
 	unique("roles_name_unique").on(table.name),
 	unique("roles_slug_unique").on(table.slug),
-]);
+]).enableRLS();
 
 export const courses = pgTable("courses", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -172,7 +172,7 @@ export const courses = pgTable("courses", {
 	check("courses_slug_format_check", sql`(slug)::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text`),
 	check("courses_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying])::text[])`),
 	check("courses_visibility_check", sql`(visibility)::text = ANY ((ARRAY['public'::character varying, 'unlisted'::character varying])::text[])`),
-]);
+]).enableRLS();
 
 export const courseDetails = pgTable("course_details", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -207,4 +207,4 @@ export const courseDetails = pgTable("course_details", {
 	check("course_details_highlights_array_check", sql`jsonb_typeof(course_highlights) = 'array'::text`),
 	check("course_details_includes_array_check", sql`jsonb_typeof(course_includes) = 'array'::text`),
 	check("course_details_learning_array_check", sql`jsonb_typeof(what_you_will_learn) = 'array'::text`),
-]);
+]).enableRLS();
