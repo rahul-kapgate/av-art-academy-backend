@@ -24,10 +24,14 @@ const openApiPath = path.join(__dirname, "../docs/openapi.yaml");
 const swaggerDocument = await SwaggerParser.dereference(openApiPath);
 
 app.use(cookieParser());
+const allowedOrigins = (process.env.FRONTEND_URLS || "")
+  .split(",")
+  .map((url) => url.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL,
-
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
@@ -71,9 +75,6 @@ app.use(
     },
   }),
 );
-
-// CORS
-app.use(cors());
 
 // Body parsing
 app.use(express.json());
