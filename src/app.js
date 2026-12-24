@@ -39,6 +39,25 @@ app.use(
   pinoHttp({
     logger,
 
+    customLogLevel: (req, res, err) => {
+      // Log server errors
+      if (err || res.statusCode >= 500) {
+        return "error";
+      }
+
+      // Log client errors
+      if (res.statusCode >= 400) {
+        return "warn";
+      }
+
+      // Skip successful health check logs
+      if (req.url?.split("?")[0] === "/health" && res.statusCode === 200) {
+        return "silent";
+      }
+
+      return "info";
+    },
+
     serializers: {
       req: (req) => ({
         id: req.id,
