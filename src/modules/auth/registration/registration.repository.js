@@ -1,334 +1,110 @@
-import { pool } from "../../../config/database.js";
+import { db } from "../../../config/database.js";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { otpVerifications as otps, pendingUsers, roles, users } from "../../../db/schema.js";
+import { fields } from "../../../db/fields.js";
+
+const pendingFields = fields(pendingUsers, "id", "name", "email", "mobile", "password_hash",
+  "expires_at", "created_at");
+const pendingReturn = fields(pendingUsers, "id", "name", "email", "mobile", "expires_at");
+const activeRegistration = (pendingUserId) => and(eq(otps.pendingUserId, pendingUserId),
+  eq(otps.purpose, "registration"), isNull(otps.verifiedAt));
 
 export const lockEmail = async (client, email) => {
-  await client.query(
-    `
-      SELECT pg_advisory_xact_lock(
-        hashtext($1)
-      )
-    `,
-    [email],
-  );
+  await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${email}))`);
 };
 
-export const findUserByEmail = async (email, db = pool) => {
-  const result = await db.query(
-    `
-      SELECT id, email
-      FROM public.users
-      WHERE LOWER(email) = LOWER($1)
-      LIMIT 1
-    `,
-    [email],
-  );
-
-  return result.rows[0] ?? null;
+export const findUserByEmail = async (email, client = db) => {
+  const [user] = await client.select(fields(users, "id", "email")).from(users)
+    .where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
+  return user ?? null;
 };
 
-export const findUserByMobile = async (mobile, db = pool) => {
-  if (!mobile) {
-    return null;
-  }
-
-  const result = await db.query(
-    `
-      SELECT id, mobile
-      FROM public.users
-      WHERE mobile = $1
-      LIMIT 1
-    `,
-    [mobile],
-  );
-
-  return result.rows[0] ?? null;
+export const findUserByMobile = async (mobile, client = db) => {
+  if (!mobile) return null;
+  const [user] = await client.select(fields(users, "id", "mobile")).from(users)
+    .where(eq(users.mobile, mobile)).limit(1);
+  return user ?? null;
 };
 
 export const findPendingUserByEmailForUpdate = async (email, client) => {
-  const result = await client.query(
-    `
-        SELECT
-          id,
-          name,
-          email,
-          mobile,
-          password_hash,
-          expires_at,
-          created_at
-        FROM public.pending_users
-        WHERE LOWER(email) = LOWER($1)
-        LIMIT 1
-        FOR UPDATE
-      `,
-    [email],
-  );
-
-  return result.rows[0] ?? null;
+  const [user] = await client.select(pendingFields).from(pendingUsers)
+    .where(sql`LOWER(${pendingUsers.email}) = LOWER(${email})`).limit(1).for("update");
+  return user ?? null;
 };
 
 export const findPendingUserByIdForUpdate = async (pendingUserId, client) => {
-  const result = await client.query(
-    `
-        SELECT
-          id,
-          name,
-          email,
-          mobile,
-          password_hash,
-          expires_at,
-          created_at
-        FROM public.pending_users
-        WHERE id = $1
-        FOR UPDATE
-      `,
-    [pendingUserId],
-  );
-
-  return result.rows[0] ?? null;
+  const [user] = await client.select(pendingFields).from(pendingUsers)
+    .where(eq(pendingUsers.id, pendingUserId)).for("update");
+  return user ?? null;
 };
 
-export const createPendingUser = async (
-  { name, email, mobile, passwordHash, expiresAt },
-  client,
-) => {
-  const result = await client.query(
-    `
-      INSERT INTO public.pending_users (
-        name,
-        email,
-        mobile,
-        password_hash,
-        expires_at
-      )
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING
-        id,
-        name,
-        email,
-        mobile,
-        expires_at
-    `,
-    [name, email, mobile, passwordHash, expiresAt],
-  );
-
-  return result.rows[0];
+export const createPendingUser = async ({ name, email, mobile, passwordHash, expiresAt }, client) => {
+  const [user] = await client.insert(pendingUsers).values({
+    name, email, mobile: mobile ?? null, passwordHash, expiresAt,
+  }).returning(pendingReturn);
+  return user;
 };
 
-export const updatePendingUser = async (
-  pendingUserId,
-  { name, email, mobile, passwordHash, expiresAt },
-  client,
-) => {
-  const result = await client.query(
-    `
-      UPDATE public.pending_users
-      SET
-        name = $2,
-        email = $3,
-        mobile = $4,
-        password_hash = $5,
-        expires_at = $6
-      WHERE id = $1
-      RETURNING
-        id,
-        name,
-        email,
-        mobile,
-        expires_at
-    `,
-    [pendingUserId, name, email, mobile, passwordHash, expiresAt],
-  );
-
-  return result.rows[0];
+export const updatePendingUser = async (pendingUserId, { name, email, mobile, passwordHash, expiresAt }, client) => {
+  const [user] = await client.update(pendingUsers).set({
+    name, email, mobile: mobile ?? null, passwordHash, expiresAt,
+  }).where(eq(pendingUsers.id, pendingUserId)).returning(pendingReturn);
+  return user;
 };
 
 export const findLatestRegistrationOtp = async (pendingUserId, client) => {
-  const result = await client.query(
-    `
-        SELECT
-          otp_id,
-          created_at,
-          expires_at,
-          attempts
-        FROM public.otp_verifications
-        WHERE pending_user_id = $1
-          AND purpose = 'registration'
-          AND verified_at IS NULL
-        ORDER BY created_at DESC
-        LIMIT 1
-      `,
-    [pendingUserId],
-  );
-
-  return result.rows[0] ?? null;
+  const [otp] = await client.select(fields(otps, "otp_id", "created_at", "expires_at", "attempts"))
+    .from(otps).where(activeRegistration(pendingUserId)).orderBy(desc(otps.createdAt)).limit(1);
+  return otp ?? null;
 };
 
 export const deletePendingRegistrationOtps = async (pendingUserId, client) => {
-  await client.query(
-    `
-        DELETE FROM public.otp_verifications
-        WHERE pending_user_id = $1
-          AND purpose = 'registration'
-          AND verified_at IS NULL
-      `,
-    [pendingUserId],
-  );
+  await client.delete(otps).where(activeRegistration(pendingUserId));
 };
 
-export const createRegistrationOtp = async (
-  { pendingUserId, otpHash, expiresAt },
-  client,
-) => {
-  const result = await client.query(
-    `
-      INSERT INTO public.otp_verifications (
-        pending_user_id,
-        purpose,
-        otp_hash,
-        expires_at
-      )
-      VALUES (
-        $1,
-        'registration',
-        $2,
-        $3
-      )
-      RETURNING
-        otp_id,
-        pending_user_id,
-        expires_at,
-        created_at
-    `,
-    [pendingUserId, otpHash, expiresAt],
-  );
-
-  return result.rows[0];
+export const createRegistrationOtp = async ({ pendingUserId, otpHash, expiresAt }, client) => {
+  const [otp] = await client.insert(otps).values({
+    pendingUserId, purpose: "registration", otpHash, expiresAt,
+  }).returning(fields(otps, "otp_id", "pending_user_id", "expires_at", "created_at"));
+  return otp;
 };
 
-export const deleteOtpById = async (otpId, db = pool) => {
-  await db.query(
-    `
-      DELETE FROM public.otp_verifications
-      WHERE otp_id = $1
-        AND verified_at IS NULL
-    `,
-    [otpId],
-  );
+export const deleteOtpById = async (otpId, client = db) => {
+  await client.delete(otps).where(and(eq(otps.otpId, otpId), isNull(otps.verifiedAt)));
 };
 
-export const getRegistrationVerificationForUpdate = async (
-  verificationId,
-  client,
-) => {
-  const result = await client.query(
-    `
-        SELECT
-          o.otp_id,
-          o.pending_user_id,
-          o.otp_hash,
-          o.expires_at AS otp_expires_at,
-          o.attempts,
-          o.verified_at,
-
-          p.name,
-          p.email,
-          p.mobile,
-          p.password_hash,
-          p.expires_at AS pending_expires_at
-
-        FROM public.otp_verifications o
-
-        INNER JOIN public.pending_users p
-          ON p.id = o.pending_user_id
-
-        WHERE o.otp_id = $1
-          AND o.purpose = 'registration'
-
-        LIMIT 1
-
-        FOR UPDATE OF o, p
-      `,
-    [verificationId],
-  );
-
-  return result.rows[0] ?? null;
+export const getRegistrationVerificationForUpdate = async (verificationId, client) => {
+  const [verification] = await client.select({
+    ...fields(otps, "otp_id", "pending_user_id", "otp_hash", "attempts", "verified_at"),
+    otp_expires_at: otps.expiresAt,
+    ...fields(pendingUsers, "name", "email", "mobile", "password_hash"),
+    pending_expires_at: pendingUsers.expiresAt,
+  }).from(otps).innerJoin(pendingUsers, eq(pendingUsers.id, otps.pendingUserId))
+    .where(and(eq(otps.otpId, verificationId), eq(otps.purpose, "registration")))
+    .limit(1).for("update", { of: [otps, pendingUsers] });
+  return verification ?? null;
 };
 
 export const incrementOtpAttempts = async (otpId, client) => {
-  const result = await client.query(
-    `
-      UPDATE public.otp_verifications
-      SET attempts = attempts + 1
-      WHERE otp_id = $1
-      RETURNING attempts
-    `,
-    [otpId],
-  );
-
-  return result.rows[0];
+  const [otp] = await client.update(otps).set({ attempts: sql`${otps.attempts} + 1` })
+    .where(eq(otps.otpId, otpId)).returning(fields(otps, "attempts"));
+  return otp;
 };
 
-export const createUser = async (
-  { name, email, mobile, passwordHash },
-  client,
-) => {
-  const result = await client.query(
-    `
-      INSERT INTO public.users (
-        name,
-        email,
-        mobile,
-        password_hash,
-        auth_provider,
-        role_id
-      )
-      VALUES (
-        $1,
-        $2,
-        $3,
-        $4,
-        'email',
-        (
-    SELECT id
-    FROM public.roles
-    WHERE slug = 'user'
-  )
-      )
-      RETURNING
-        id,
-        name,
-        email,
-        mobile,
-        profile_picture,
-        auth_provider,
-        role_id,
-        created_at
-    `,
-    [name, email, mobile, passwordHash],
-  );
-
-  return result.rows[0];
+export const createUser = async ({ name, email, mobile, passwordHash }, client) => {
+  const [user] = await client.insert(users).values({
+    name, email, mobile: mobile ?? null, passwordHash, authProvider: "email",
+    roleId: sql`(${client.select({ id: roles.id }).from(roles).where(eq(roles.slug, "user"))})`,
+  }).returning(fields(users, "id", "name", "email", "mobile", "profile_picture",
+    "auth_provider", "role_id", "created_at"));
+  return user;
 };
 
 export const transferOtpToUser = async ({ otpId, userId }, client) => {
-  await client.query(
-    `
-      UPDATE public.otp_verifications
-      SET
-        pending_user_id = NULL,
-        user_id = $2,
-        verified_at = NOW()
-      WHERE otp_id = $1
-    `,
-    [otpId, userId],
-  );
+  await client.update(otps).set({ pendingUserId: null, userId, verifiedAt: sql`NOW()` })
+    .where(eq(otps.otpId, otpId));
 };
 
 export const deletePendingUser = async (pendingUserId, client) => {
-  await client.query(
-    `
-      DELETE FROM public.pending_users
-      WHERE id = $1
-    `,
-    [pendingUserId],
-  );
+  await client.delete(pendingUsers).where(eq(pendingUsers.id, pendingUserId));
 };

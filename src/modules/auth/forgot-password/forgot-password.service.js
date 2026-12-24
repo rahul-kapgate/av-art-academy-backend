@@ -1,6 +1,4 @@
-import {
-  pool,
-} from "../../../config/database.js";
+import { acquireTransactionClient } from "../../../config/database.js";
 
 import {
   env,
@@ -108,7 +106,7 @@ export const requestPasswordReset =
     email,
   }) => {
     const client =
-      await pool.connect();
+      await acquireTransactionClient();
 
 
     let emailPayload =
@@ -116,9 +114,7 @@ export const requestPasswordReset =
 
 
     try {
-      await client.query(
-        "BEGIN"
-      );
+      await client.begin();
 
 
       /*
@@ -151,9 +147,7 @@ export const requestPasswordReset =
         !user ||
         !user.password_hash
       ) {
-        await client.query(
-          "COMMIT"
-        );
+        await client.commit();
 
         return {
           message:
@@ -190,9 +184,7 @@ export const requestPasswordReset =
           env
             .otpResendCooldownSeconds
         ) {
-          await client.query(
-            "COMMIT"
-          );
+          await client.commit();
 
           /*
            * Same response intentionally.
@@ -229,9 +221,7 @@ export const requestPasswordReset =
         hourlyCount >=
         env.passwordResetMaxPerHour
       ) {
-        await client.query(
-          "COMMIT"
-        );
+        await client.commit();
 
         return {
           message:
@@ -293,9 +283,7 @@ export const requestPasswordReset =
         );
 
 
-      await client.query(
-        "COMMIT"
-      );
+      await client.commit();
 
 
       /*
@@ -315,9 +303,7 @@ export const requestPasswordReset =
       };
     } catch (error) {
       try {
-        await client.query(
-          "ROLLBACK"
-        );
+        await client.rollback();
       } catch {
         // Ignore rollback failure
       }
@@ -414,7 +400,7 @@ export const verifyPasswordResetOtp =
 
 
     const client =
-      await pool.connect();
+      await acquireTransactionClient();
 
 
     let committed =
@@ -422,9 +408,7 @@ export const verifyPasswordResetOtp =
 
 
     try {
-      await client.query(
-        "BEGIN"
-      );
+      await client.begin();
 
 
       await lockEmail(
@@ -530,9 +514,7 @@ export const verifyPasswordResetOtp =
          * Otherwise rollback would undo
          * attempts++.
          */
-        await client.query(
-          "COMMIT"
-        );
+        await client.commit();
 
 
         committed =
@@ -592,9 +574,7 @@ export const verifyPasswordResetOtp =
         );
 
 
-      await client.query(
-        "COMMIT"
-      );
+      await client.commit();
 
 
       committed =
@@ -615,9 +595,7 @@ export const verifyPasswordResetOtp =
     } catch (error) {
       if (!committed) {
         try {
-          await client.query(
-            "ROLLBACK"
-          );
+          await client.rollback();
         } catch {
           // Ignore rollback failure
         }
@@ -712,7 +690,7 @@ export const resetPassword =
 
 
     const client =
-      await pool.connect();
+      await acquireTransactionClient();
 
 
     let completedSession =
@@ -720,9 +698,7 @@ export const resetPassword =
 
 
     try {
-      await client.query(
-        "BEGIN"
-      );
+      await client.begin();
 
 
       /*
@@ -815,18 +791,14 @@ export const resetPassword =
       );
 
 
-      await client.query(
-        "COMMIT"
-      );
+      await client.commit();
 
 
       completedSession =
         session;
     } catch (error) {
       try {
-        await client.query(
-          "ROLLBACK"
-        );
+        await client.rollback();
       } catch {
         // Ignore
       }

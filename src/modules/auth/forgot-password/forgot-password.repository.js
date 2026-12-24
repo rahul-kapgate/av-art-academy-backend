@@ -1,469 +1,108 @@
-import {
-  pool,
-} from "../../../config/database.js";
+import { db } from "../../../config/database.js";
+import { and, desc, eq, gte, gt, isNull, ne, sql } from "drizzle-orm";
+import { otpVerifications as otps, passwordResetSessions as resets, users } from "../../../db/schema.js";
+import { fields } from "../../../db/fields.js";
 
+const forgotPassword = (userId) => and(eq(otps.userId, userId), eq(otps.purpose, "forgot_password"));
+const activeReset = () => and(isNull(resets.consumedAt), isNull(resets.revokedAt));
+const resetLookup = (client, tokenHash) => client.select({
+  ...fields(resets, "id", "user_id", "expires_at", "consumed_at", "revoked_at"),
+  ...fields(users, "name", "email", "password_hash"),
+}).from(resets).innerJoin(users, eq(users.id, resets.userId))
+  .where(eq(resets.tokenHash, tokenHash)).limit(1);
 
-export const lockEmail = async (
-  client,
-  email
-) => {
-  await client.query(
-    `
-      SELECT pg_advisory_xact_lock(
-        hashtext($1)
-      )
-    `,
-    [email]
-  );
+export const lockEmail = async (client, email) => {
+  await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${email}))`);
 };
 
-
-export const findUserByEmail = async (
-  email,
-  db = pool
-) => {
-  const result =
-    await db.query(
-      `
-        SELECT
-          id,
-          name,
-          email,
-          password_hash,
-          auth_provider,
-          password_changed_at
-        FROM public.users
-        WHERE LOWER(email) = LOWER($1)
-        LIMIT 1
-      `,
-      [email]
-    );
-
-  return result.rows[0] ?? null;
+export const findUserByEmail = async (email, client = db) => {
+  const [user] = await client.select(fields(users, "id", "name", "email", "password_hash",
+    "auth_provider", "password_changed_at")).from(users)
+    .where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
+  return user ?? null;
 };
 
-
-export const findLatestForgotPasswordOtp =
-  async (
-    userId,
-    db = pool
-  ) => {
-    const result =
-      await db.query(
-        `
-          SELECT
-            otp_id,
-            created_at,
-            expires_at,
-            attempts,
-            verified_at
-          FROM public.otp_verifications
-          WHERE user_id = $1
-            AND purpose = 'forgot_password'
-          ORDER BY created_at DESC
-          LIMIT 1
-        `,
-        [userId]
-      );
-
-    return result.rows[0] ?? null;
-  };
-
-
-export const countForgotPasswordOtpsSince =
-  async (
-    userId,
-    since,
-    db = pool
-  ) => {
-    const result =
-      await db.query(
-        `
-          SELECT
-            COUNT(*)::integer AS count
-          FROM public.otp_verifications
-          WHERE user_id = $1
-            AND purpose = 'forgot_password'
-            AND created_at >= $2
-        `,
-        [
-          userId,
-          since,
-        ]
-      );
-
-    return result.rows[0].count;
-  };
-
-
-export const expireActiveForgotPasswordOtps =
-  async (
-    userId,
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.otp_verifications
-
-        SET expires_at = NOW()
-
-        WHERE user_id = $1
-          AND purpose = 'forgot_password'
-          AND verified_at IS NULL
-          AND expires_at > NOW()
-      `,
-      [userId]
-    );
-  };
-
-
-export const createForgotPasswordOtp =
-  async (
-    {
-      userId,
-      otpHash,
-      expiresAt,
-    },
-    client
-  ) => {
-    const result =
-      await client.query(
-        `
-          INSERT INTO public.otp_verifications
-          (
-            user_id,
-            pending_user_id,
-            purpose,
-            otp_hash,
-            expires_at
-          )
-
-          VALUES
-          (
-            $1,
-            NULL,
-            'forgot_password',
-            $2,
-            $3
-          )
-
-          RETURNING
-            otp_id,
-            user_id,
-            expires_at,
-            created_at
-        `,
-        [
-          userId,
-          otpHash,
-          expiresAt,
-        ]
-      );
-
-    return result.rows[0];
-  };
-
-
-export const deleteForgotPasswordOtpById =
-  async (
-    otpId,
-    db = pool
-  ) => {
-    await db.query(
-      `
-        DELETE FROM public.otp_verifications
-
-        WHERE otp_id = $1
-          AND purpose = 'forgot_password'
-          AND verified_at IS NULL
-      `,
-      [otpId]
-    );
-  };
-
-
-export const getForgotPasswordOtpForUpdate =
-  async (
-    userId,
-    client
-  ) => {
-    const result =
-      await client.query(
-        `
-          SELECT
-            otp_id,
-            user_id,
-            otp_hash,
-            expires_at,
-            attempts,
-            verified_at,
-            created_at
-
-          FROM public.otp_verifications
-
-          WHERE user_id = $1
-            AND purpose = 'forgot_password'
-            AND verified_at IS NULL
-
-          ORDER BY created_at DESC
-
-          LIMIT 1
-
-          FOR UPDATE
-        `,
-        [userId]
-      );
-
-    return result.rows[0] ?? null;
-  };
-
-
-export const incrementOtpAttempts =
-  async (
-    otpId,
-    client
-  ) => {
-    const result =
-      await client.query(
-        `
-          UPDATE public.otp_verifications
-
-          SET attempts = attempts + 1
-
-          WHERE otp_id = $1
-
-          RETURNING attempts
-        `,
-        [otpId]
-      );
-
-    return result.rows[0];
-  };
-
-
-export const markOtpVerified =
-  async (
-    otpId,
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.otp_verifications
-
-        SET verified_at = NOW()
-
-        WHERE otp_id = $1
-          AND verified_at IS NULL
-      `,
-      [otpId]
-    );
-  };
-
-
-export const revokeActiveResetSessions =
-  async (
-    userId,
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.password_reset_sessions
-
-        SET revoked_at = NOW()
-
-        WHERE user_id = $1
-          AND consumed_at IS NULL
-          AND revoked_at IS NULL
-      `,
-      [userId]
-    );
-  };
-
-
-export const createResetSession =
-  async (
-    {
-      userId,
-      tokenHash,
-      expiresAt,
-    },
-    client
-  ) => {
-    const result =
-      await client.query(
-        `
-          INSERT INTO public.password_reset_sessions
-          (
-            user_id,
-            token_hash,
-            expires_at
-          )
-
-          VALUES
-          (
-            $1,
-            $2,
-            $3
-          )
-
-          RETURNING
-            id,
-            user_id,
-            expires_at,
-            created_at
-        `,
-        [
-          userId,
-          tokenHash,
-          expiresAt,
-        ]
-      );
-
-    return result.rows[0];
-  };
-
-
-export const findResetSessionByTokenHash =
-  async (
-    tokenHash,
-    db = pool
-  ) => {
-    const result =
-      await db.query(
-        `
-          SELECT
-            prs.id,
-            prs.user_id,
-            prs.expires_at,
-            prs.consumed_at,
-            prs.revoked_at,
-
-            u.name,
-            u.email,
-            u.password_hash
-
-          FROM public.password_reset_sessions prs
-
-          INNER JOIN public.users u
-            ON u.id = prs.user_id
-
-          WHERE prs.token_hash = $1
-
-          LIMIT 1
-        `,
-        [tokenHash]
-      );
-
-    return result.rows[0] ?? null;
-  };
-
-
-export const getResetSessionForUpdate =
-  async (
-    tokenHash,
-    client
-  ) => {
-    const result =
-      await client.query(
-        `
-          SELECT
-            prs.id,
-            prs.user_id,
-            prs.expires_at,
-            prs.consumed_at,
-            prs.revoked_at,
-
-            u.name,
-            u.email,
-            u.password_hash
-
-          FROM public.password_reset_sessions prs
-
-          INNER JOIN public.users u
-            ON u.id = prs.user_id
-
-          WHERE prs.token_hash = $1
-
-          LIMIT 1
-
-          FOR UPDATE OF prs, u
-        `,
-        [tokenHash]
-      );
-
-    return result.rows[0] ?? null;
-  };
-
-
-export const updateUserPassword =
-  async (
-    {
-      userId,
-      passwordHash,
-    },
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.users
-
-        SET
-          password_hash = $2,
-          password_changed_at = NOW(),
-          updated_at = NOW()
-
-        WHERE id = $1
-      `,
-      [
-        userId,
-        passwordHash,
-      ]
-    );
-  };
-
-
-export const consumeResetSession =
-  async (
-    sessionId,
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.password_reset_sessions
-
-        SET consumed_at = NOW()
-
-        WHERE id = $1
-          AND consumed_at IS NULL
-          AND revoked_at IS NULL
-      `,
-      [sessionId]
-    );
-  };
-
-
-export const revokeOtherResetSessions =
-  async (
-    {
-      userId,
-      currentSessionId,
-    },
-    client
-  ) => {
-    await client.query(
-      `
-        UPDATE public.password_reset_sessions
-
-        SET revoked_at = NOW()
-
-        WHERE user_id = $1
-          AND id <> $2
-          AND consumed_at IS NULL
-          AND revoked_at IS NULL
-      `,
-      [
-        userId,
-        currentSessionId,
-      ]
-    );
-  };
+export const findLatestForgotPasswordOtp = async (userId, client = db) => {
+  const [otp] = await client.select(fields(otps, "otp_id", "created_at", "expires_at",
+    "attempts", "verified_at")).from(otps).where(forgotPassword(userId))
+    .orderBy(desc(otps.createdAt)).limit(1);
+  return otp ?? null;
+};
+
+export const countForgotPasswordOtpsSince = async (userId, since, client = db) => {
+  const [result] = await client.select({ count: sql`COUNT(*)::integer` }).from(otps)
+    .where(and(forgotPassword(userId), gte(otps.createdAt, since)));
+  return result.count;
+};
+
+export const expireActiveForgotPasswordOtps = async (userId, client) => {
+  await client.update(otps).set({ expiresAt: sql`NOW()` })
+    .where(and(forgotPassword(userId), isNull(otps.verifiedAt), gt(otps.expiresAt, sql`NOW()`)));
+};
+
+export const createForgotPasswordOtp = async ({ userId, otpHash, expiresAt }, client) => {
+  const [otp] = await client.insert(otps).values({
+    userId, pendingUserId: null, purpose: "forgot_password", otpHash, expiresAt,
+  }).returning(fields(otps, "otp_id", "user_id", "expires_at", "created_at"));
+  return otp;
+};
+
+export const deleteForgotPasswordOtpById = async (otpId, client = db) => {
+  await client.delete(otps).where(and(eq(otps.otpId, otpId),
+    eq(otps.purpose, "forgot_password"), isNull(otps.verifiedAt)));
+};
+
+export const getForgotPasswordOtpForUpdate = async (userId, client) => {
+  const [otp] = await client.select(fields(otps, "otp_id", "user_id", "otp_hash", "expires_at",
+    "attempts", "verified_at", "created_at")).from(otps)
+    .where(and(forgotPassword(userId), isNull(otps.verifiedAt)))
+    .orderBy(desc(otps.createdAt)).limit(1).for("update");
+  return otp ?? null;
+};
+
+export const incrementOtpAttempts = async (otpId, client) => {
+  const [otp] = await client.update(otps).set({ attempts: sql`${otps.attempts} + 1` })
+    .where(eq(otps.otpId, otpId)).returning(fields(otps, "attempts"));
+  return otp;
+};
+
+export const markOtpVerified = async (otpId, client) => {
+  await client.update(otps).set({ verifiedAt: sql`NOW()` })
+    .where(and(eq(otps.otpId, otpId), isNull(otps.verifiedAt)));
+};
+
+export const revokeActiveResetSessions = async (userId, client) => {
+  await client.update(resets).set({ revokedAt: sql`NOW()` })
+    .where(and(eq(resets.userId, userId), activeReset()));
+};
+
+export const createResetSession = async ({ userId, tokenHash, expiresAt }, client) => {
+  const [session] = await client.insert(resets).values({ userId, tokenHash, expiresAt })
+    .returning(fields(resets, "id", "user_id", "expires_at", "created_at"));
+  return session;
+};
+
+export const findResetSessionByTokenHash = async (tokenHash, client = db) => {
+  const [session] = await resetLookup(client, tokenHash);
+  return session ?? null;
+};
+
+export const getResetSessionForUpdate = async (tokenHash, client) => {
+  const [session] = await resetLookup(client, tokenHash).for("update", { of: [resets, users] });
+  return session ?? null;
+};
+
+export const updateUserPassword = async ({ userId, passwordHash }, client) => {
+  await client.update(users).set({ passwordHash, passwordChangedAt: sql`NOW()`, updatedAt: sql`NOW()` })
+    .where(eq(users.id, userId));
+};
+
+export const consumeResetSession = async (sessionId, client) => {
+  await client.update(resets).set({ consumedAt: sql`NOW()` })
+    .where(and(eq(resets.id, sessionId), activeReset()));
+};
+
+export const revokeOtherResetSessions = async ({ userId, currentSessionId }, client) => {
+  await client.update(resets).set({ revokedAt: sql`NOW()` })
+    .where(and(eq(resets.userId, userId), ne(resets.id, currentSessionId), activeReset()));
+};

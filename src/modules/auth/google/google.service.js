@@ -1,6 +1,7 @@
+import { sql } from "drizzle-orm";
 import { OAuth2Client } from "google-auth-library";
 
-import { pool } from "../../../config/database.js";
+import { acquireTransactionClient } from "../../../config/database.js";
 
 import { env } from "../../../config/env.js";
 
@@ -119,27 +120,19 @@ export const authenticateWithGoogle = async ({
 
   const expiresAt = addDays(new Date(), env.sessionExpiryDays);
 
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   let user;
   let session;
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     /*
      * Prevent duplicate Google account
      * creation during simultaneous login.
      */
-    await client.query(
-      `
-          SELECT
-            pg_advisory_xact_lock(
-              hashtext($1)
-            )
-        `,
-      [`google:${googleId}`],
-    );
+    await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`google:${googleId}`}))`);
 
     /*
      * First lookup by Google's stable ID.
@@ -151,15 +144,7 @@ export const authenticateWithGoogle = async ({
        * Serialize operations involving
        * this email.
        */
-      await client.query(
-        `
-            SELECT
-              pg_advisory_xact_lock(
-                hashtext($1)
-              )
-          `,
-        [`email:${email}`],
-      );
+      await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email:${email}`}))`);
 
       const emailUser = await findUserByEmailForUpdate(email, client);
 
@@ -230,15 +215,7 @@ export const authenticateWithGoogle = async ({
      * Same session behavior as normal
      * email/password login.
      */
-    await client.query(
-      `
-          SELECT
-            pg_advisory_xact_lock(
-              hashtext($1)
-            )
-        `,
-      [`${user.id}:${deviceId}`],
-    );
+    await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${user.id}:${deviceId}`}))`);
 
     await revokeSameDeviceSession(
       {
@@ -267,10 +244,10 @@ export const authenticateWithGoogle = async ({
       client,
     );
 
-    await client.query("COMMIT");
+    await client.commit();
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // ignore rollback failure
     }

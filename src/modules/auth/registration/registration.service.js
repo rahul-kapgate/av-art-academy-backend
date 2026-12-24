@@ -1,4 +1,4 @@
-import { pool } from "../../../config/database.js";
+import { acquireTransactionClient } from "../../../config/database.js";
 import { env } from "../../../config/env.js";
 
 import AppError from "../../../utils/AppError.js";
@@ -74,13 +74,13 @@ export const startRegistration = async ({ name, email, mobile, password }) => {
 
   const otp = generateOtp();
 
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   let pendingUser;
   let verification;
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     /*
      * Serializes concurrent registration attempts
@@ -184,9 +184,9 @@ export const startRegistration = async ({ name, email, mobile, password }) => {
       client,
     );
 
-    await client.query("COMMIT");
+    await client.commit();
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.rollback();
 
     throw error;
   } finally {
@@ -238,10 +238,10 @@ export const startRegistration = async ({ name, email, mobile, password }) => {
 };
 
 export const verifyRegistration = async ({ verificationId, otp }) => {
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     const verification = await getRegistrationVerificationForUpdate(
       verificationId,
@@ -307,7 +307,7 @@ export const verifyRegistration = async ({ verificationId, otp }) => {
        * Commit the failed attempt.
        * If we roll back here, attempts would never increase.
        */
-      await client.query("COMMIT");
+      await client.commit();
 
       throw new AppError(
         remaining > 0
@@ -360,7 +360,7 @@ export const verifyRegistration = async ({ verificationId, otp }) => {
 
     await deletePendingUser(verification.pending_user_id, client);
 
-    await client.query("COMMIT");
+    await client.commit();
 
     return user;
   } catch (error) {
@@ -369,7 +369,7 @@ export const verifyRegistration = async ({ verificationId, otp }) => {
      * invalid-attempt increments before throwing.
      */
     try {
-      await client.query("ROLLBACK");
+      await client.rollback();
     } catch {
       // Transaction already committed.
     }
@@ -377,7 +377,7 @@ export const verifyRegistration = async ({ verificationId, otp }) => {
     /*
      * Handle DB uniqueness race.
      */
-    if (error.code === "23505") {
+    if ((error.code ?? error.cause?.code) === "23505") {
       throw new AppError("Account already exists", 409, {
         code: "ACCOUNT_ALREADY_EXISTS",
       });
@@ -392,13 +392,13 @@ export const verifyRegistration = async ({ verificationId, otp }) => {
 export const resendRegistrationOtp = async ({ pendingUserId }) => {
   const otp = generateOtp();
 
-  const client = await pool.connect();
+  const client = await acquireTransactionClient();
 
   let pendingUser;
   let verification;
 
   try {
-    await client.query("BEGIN");
+    await client.begin();
 
     pendingUser = await findPendingUserByIdForUpdate(pendingUserId, client);
 
@@ -459,9 +459,9 @@ export const resendRegistrationOtp = async ({ pendingUserId }) => {
       client,
     );
 
-    await client.query("COMMIT");
+    await client.commit();
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.rollback();
 
     throw error;
   } finally {
