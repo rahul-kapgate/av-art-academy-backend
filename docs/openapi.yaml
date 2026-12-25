@@ -36,6 +36,9 @@ tags:
   - name: Course Modules
     description: Course module catalog and per-course configuration
 
+  - name: Resources
+    description: Shared resource library and course assignments
+
 paths:
   /health:
     get:
@@ -146,6 +149,30 @@ paths:
 
   /api/v1/courses/{id}/modules:
     $ref: "./paths/modules/public.yaml"
+
+  /api/v1/admin/resources:
+    $ref: "./paths/resources/catalog.yaml"
+
+  /api/v1/admin/resources/{id}:
+    $ref: "./paths/resources/id.yaml"
+
+  /api/v1/admin/resources/{id}/file:
+    $ref: "./paths/resources/file.yaml"
+
+  /api/v1/admin/resources/{id}/access:
+    $ref: "./paths/resources/preview.yaml"
+
+  /api/v1/admin/courses/{id}/resources:
+    $ref: "./paths/resources/assignments.yaml"
+
+  /api/v1/admin/courses/{id}/resources/{resourceId}:
+    $ref: "./paths/resources/assignment.yaml"
+
+  /api/v1/courses/{id}/resources:
+    $ref: "./paths/resources/public.yaml"
+
+  /api/v1/courses/{id}/resources/{resourceId}/access:
+    $ref: "./paths/resources/access.yaml"
 
 components:
   securitySchemes:

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -25,6 +25,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
 		references: [roles.id]
 	}),
 	courses: many(courses),
+	resources: many(resources),
 }));
 
 export const passwordResetSessionsRelations = relations(passwordResetSessions, ({one}) => ({
@@ -52,6 +53,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	}),
 	courseDetails: one(courseDetails),
 	courseModules: many(courseModules),
+	courseResources: many(courseResources),
 }));
 
 export const courseDetailsRelations = relations(courseDetails, ({one}) => ({
@@ -67,4 +69,14 @@ export const modulesRelations = relations(modules, ({many}) => ({
 export const courseModulesRelations = relations(courseModules, ({one}) => ({
 	course: one(courses, { fields: [courseModules.courseId], references: [courses.id] }),
 	module: one(modules, { fields: [courseModules.moduleId], references: [modules.id] }),
+}));
+
+export const resourcesRelations = relations(resources, ({one, many}) => ({
+	creator: one(users, { fields: [resources.createdBy], references: [users.id] }),
+	courseResources: many(courseResources),
+}));
+
+export const courseResourcesRelations = relations(courseResources, ({one}) => ({
+	course: one(courses, { fields: [courseResources.courseId], references: [courses.id] }),
+	resource: one(resources, { fields: [courseResources.resourceId], references: [resources.id] }),
 }));

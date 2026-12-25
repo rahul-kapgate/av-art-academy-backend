@@ -6,7 +6,11 @@ import { authenticate } from "../middlewares/authenticate.js";
 import { requireRole } from "../middlewares/requireRole.js";
 import { listModules } from "../modules/course/modules/course-modules.controller.js";
 
+import resourceRoutes from "../modules/resources/resource.routes.js";
+
 const router = Router();
+
+router.use("/resources", resourceRoutes);
 
 router.get("/modules", authenticate, requireRole("admin"), listModules);
 

@@ -16,6 +16,8 @@ import {
 
 import { getCourseModules, updateCourseModules } from "../modules/course-modules.controller.js";
 
+import { assignments, assign, changeAssignment, unassign } from "../../resources/resource.controller.js";
+
 const router = Router();
 
 router.use(authenticate);
@@ -38,6 +40,11 @@ router.post("/:id/archive", archiveCourse);
 
 router.get("/:id/modules", getCourseModules);
 router.put("/:id/modules", updateCourseModules);
+
+router.get("/:id/resources", assignments);
+router.post("/:id/resources", assign);
+router.patch("/:id/resources/:resourceId", changeAssignment);
+router.delete("/:id/resources/:resourceId", unassign);
 
 router.get("/:id", getCourse);
 

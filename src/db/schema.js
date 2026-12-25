@@ -245,3 +245,69 @@ export const courseModules = pgTable("course_modules", {
 	index("idx_course_modules_enabled_order").on(table.courseId, table.displayOrder).where(sql`is_enabled = true`),
 	check("course_modules_display_order_check", sql`display_order > 0`),
 ]).enableRLS();
+
+export const resources = pgTable("resources", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	title: varchar({ length: 180 }).notNull(),
+	description: text(),
+	resourceType: varchar("resource_type", { length: 20 }).notNull(),
+	status: varchar({ length: 20 }).default("draft").notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }),
+	storageBucket: varchar("storage_bucket", { length: 255 }),
+	objectKey: text("object_key"),
+	fileName: varchar("file_name", { length: 255 }),
+	fileSize: integer("file_size"),
+	mimeType: varchar("mime_type", { length: 100 }),
+	externalUrl: text("external_url"),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "fk_resources_created_by" }).onDelete("set null"),
+	index("idx_resources_status").on(table.status, table.createdAt),
+	unique("resources_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	check("resources_type_check", sql`resource_type IN ('pdf', 'image', 'link')`),
+	check("resources_status_check", sql`status IN ('draft', 'published', 'archived')`),
+	check("resources_file_size_check", sql`file_size IS NULL OR file_size > 0`),
+	check("resources_location_check", sql`
+		(resource_type = 'link' AND external_url IS NOT NULL AND storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+		OR (resource_type IN ('pdf', 'image') AND external_url IS NULL AND (
+			(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+			OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND mime_type IS NOT NULL)
+		))
+	`),
+	check("resources_publish_check", sql`status <> 'published' OR resource_type = 'link' OR object_key IS NOT NULL`),
+]).enableRLS();
+
+export const courseResources = pgTable("course_resources", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	resourceId: uuid("resource_id").notNull(),
+	displayOrder: integer("display_order").notNull(),
+	isFree: boolean("is_free").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_resources_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.resourceId], foreignColumns: [resources.id], name: "fk_course_resources_resource" }).onDelete("restrict"),
+	unique("course_resources_course_resource_unique").on(table.courseId, table.resourceId),
+	index("idx_course_resources_resource").on(table.resourceId),
+	index("idx_course_resources_order").on(table.courseId, table.displayOrder),
+	check("course_resources_order_check", sql`display_order > 0`),
+]).enableRLS();
+
+// Durable deletion queue: old objects and failed uploads are retried independently
+// of committed database updates.
+export const storageCleanupJobs = pgTable("storage_cleanup_jobs", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }).notNull(),
+	storageBucket: varchar("storage_bucket", { length: 255 }).notNull(),
+	objectKey: text("object_key").notNull(),
+	availableAt: timestamp("available_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	attempts: integer().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	unique("storage_cleanup_location_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	index("idx_storage_cleanup_due").on(table.availableAt),
+	check("storage_cleanup_attempts_check", sql`attempts >= 0`),
+]).enableRLS();

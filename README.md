@@ -53,3 +53,57 @@ slug. Module types do not automatically implement content or frontend pages.
 Future content endpoints must call `requireEnabledCourseModule` and enforce
 course publication and enrollment/access separately. None of these endpoints
 provides course content or grants enrollment.
+
+## Shared resources and S3-compatible storage
+
+Create a **private** bucket in DBByte first (not a public/CDN bucket); generate
+a bucket-scoped read/write/delete API key if available. Configure the backend
+only, locally and on the deployment service:
+
+```env
+STORAGE_PROVIDER=dbbyte
+STORAGE_ENDPOINT=https://s3.dbbyte.com
+STORAGE_REGION=auto
+STORAGE_ACCESS_KEY_ID=
+STORAGE_SECRET_ACCESS_KEY=
+STORAGE_BUCKET=av-art-academy-resources
+STORAGE_FORCE_PATH_STYLE=true
+```
+
+Do not commit the actual keys. The bucket name must match the dashboard.
+Run `npm install` to install AWS SDK dependencies and regenerate the lockfile
+before using `npm ci` in deployment. Apply `npm run db:migrate`. Run
+`npm run storage:smoke` to upload, inspect, download and delete a unique test
+object; the command never prints a signed URL or secret. Verify independently
+that anonymous access to the private bucket is denied.
+
+Create a draft with POST /api/v1/admin/resources (PDF, image or HTTPS link).
+For PDF/image drafts upload with PUT /api/v1/admin/resources/:id/file?fileName=notes.pdf:
+send the binary file body, not multipart JSON, with its MIME Content-Type.
+File types: PDF, JPEG, PNG and WebP, with basic signature checks and a 10 MiB
+limit. Publish or archive with PATCH /api/v1/admin/resources/:id. Resource
+type is immutable. Admin preview URL: GET /api/v1/admin/resources/:id/access.
+
+Assign one or more resourceIds using POST /api/v1/admin/courses/:id/resources.
+List with GET, update per-course displayOrder/isFree or remove an assignment
+with PATCH/DELETE /api/v1/admin/courses/:id/resources/:resourceId.
+Assignments can be managed even when a module is disabled; student access
+requires a published public course, enabled Resources module and published
+resource. Only free previews are accessible until enrollment is implemented.
+An external HTTPS link cannot be made private by this app. Signed file URLs
+are bearer URLs valid for 5 minutes and can be shared until expiration.
+
+File replacement and deletion enqueue old files in storage_cleanup_jobs.
+Run `npm run storage:cleanup` periodically as a private job (e.g. hourly);
+it processes up to 100 eligible jobs per run, retrying provider errors.
+Failed uploads become eligible after an hour. Assignment removal does not
+delete the shared resource, and global deletion is blocked while assigned.
+Keep backups independently: the free DBByte tier lacks versioning.
+
+The active provider is configured through STORAGE_* variables. To continue
+reading or cleaning old objects during a provider migration, configure
+STORAGE_<PROVIDER>_ENDPOINT, _REGION, _ACCESS_KEY_ID, _SECRET_ACCESS_KEY,
+_BUCKET and _FORCE_PATH_STYLE for each previous provider (uppercase slug,
+hyphens replaced with underscores). Copy objects and update their recorded
+locations only after verifying the copies. Provider switching does not
+automatically migrate files. ImageKit course imagery remains unchanged.
