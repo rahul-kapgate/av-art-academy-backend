@@ -15,6 +15,13 @@
       "when": 1798106014141,
       "tag": "0001_seed_roles_and_secure_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798200095194,
+      "tag": "0002_course_display_order",
+      "breakpoints": true
     }
   ]
 }

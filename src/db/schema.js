@@ -132,6 +132,7 @@ export const courses = pgTable("courses", {
 	shortDescription: varchar("short_description", { length: 500 }),
 	thumbnailPath: text("thumbnail_path"),
 	status: varchar({ length: 20 }).default('draft').notNull(),
+	displayOrder: integer("display_order"),
 	visibility: varchar({ length: 20 }).default('public').notNull(),
 	isFree: boolean("is_free").default(false).notNull(),
 	// Preserve PostgreSQL bigint precision.
@@ -164,6 +165,7 @@ export const courses = pgTable("courses", {
 	unique("courses_slug_unique").on(table.slug),
 	check("courses_access_configuration_check", sql`(((access_type)::text = 'lifetime'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NULL)) OR (((access_type)::text = 'duration'::text) AND (access_duration_days IS NOT NULL) AND (access_duration_days > 0) AND (access_end_at IS NULL)) OR (((access_type)::text = 'fixed_date'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NOT NULL))`),
 	check("courses_access_type_check", sql`(access_type)::text = ANY ((ARRAY['lifetime'::character varying, 'duration'::character varying, 'fixed_date'::character varying])::text[])`),
+	check("courses_display_order_check", sql`display_order IS NULL OR display_order > 0`),
 	check("courses_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
 	check("courses_free_paid_price_check", sql`((is_free = true) AND (price_amount = 0) AND (sale_price_amount IS NULL)) OR ((is_free = false) AND (price_amount > 0))`),
 	check("courses_price_non_negative_check", sql`price_amount >= 0`),

@@ -1,11 +1,11 @@
 import { db } from "../../../config/database.js";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { courses, courseDetails } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
 const publicFields = {
   ...fields(courses, "id", "title", "slug", "short_description", "thumbnail_path",
-    "thumbnail_url", "is_free", "price_amount", "sale_price_amount"),
+    "thumbnail_url", "is_free", "price_amount", "sale_price_amount", "display_order"),
   currency: sql`TRIM(${courses.currency})`,
 };
 const publicCourse = and(eq(courses.status, "published"), eq(courses.visibility, "public"));
@@ -16,7 +16,8 @@ export const findPublicCourses = async () => {
     ...fields(courseDetails, "estimated_duration_minutes", "course_includes"),
   }).from(courses).innerJoin(courseDetails, eq(courseDetails.courseId, courses.id))
     .where(publicCourse)
-    .orderBy(sql`${courses.publishedAt} DESC NULLS LAST`, desc(courses.createdAt));
+    .orderBy(sql`${courses.displayOrder} ASC NULLS LAST`,
+      sql`${courses.publishedAt} DESC NULLS LAST`, desc(courses.createdAt), asc(courses.id));
 };
 
 export const findPublicCourseBySlug = async (slug) => {

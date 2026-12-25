@@ -15,6 +15,8 @@ export const getCourses = async () => {
 
     slug: course.slug,
 
+    displayOrder: course.display_order,
+
     shortDescription: course.short_description,
 
     tuhumbnailUrl: course.thumbnail_url,
@@ -53,6 +55,8 @@ export const getCourseBySlug = async (slug) => {
     title: course.title,
 
     slug: course.slug,
+
+    displayOrder: course.display_order,
 
     subtitle: course.subtitle,
 
