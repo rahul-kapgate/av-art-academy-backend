@@ -113,7 +113,7 @@ paths:
   /api/v1/admin/courses/{id}/archive:
     $ref: "./paths/courses/archive.yaml"
 
-  /api/v1/admin/courses/image-upload-auth:
+  /api/v1/admin/courses/upload-auth:
     $ref: "./paths/courses/image-upload-auth.yaml"
 
   # ----------------------------------------------------------------
