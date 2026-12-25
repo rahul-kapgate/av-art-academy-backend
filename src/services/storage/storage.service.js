@@ -3,12 +3,12 @@ import { getStorageConfig } from "../../config/storage.js";
 import AppError from "../../utils/AppError.js";
 import { s3Provider } from "./s3.provider.js";
 
-export function createObjectLocation(resourceId, extension) {
+export function createObjectLocation(resourceId, extension, namespace = "resources") {
   const config = getStorageConfig();
   return {
     storageProvider: config.provider,
     storageBucket: config.bucket,
-    objectKey: `resources/${resourceId}/${randomUUID()}.${extension}`,
+    objectKey: `${namespace}/${resourceId}/${randomUUID()}.${extension}`,
   };
 }
 

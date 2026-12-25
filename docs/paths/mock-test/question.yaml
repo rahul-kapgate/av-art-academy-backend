@@ -1,0 +1,191 @@
+{
+  "parameters": [
+    {
+      "name": "bankId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "questionId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Question Bank"
+    ],
+    "summary": "Get question with correct answer (admin only)",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "$ref": "../../components/schemas/question-bank.yaml#/Question"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Invalid session"
+      },
+      "403": {
+        "description": "Admin required"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    }
+  },
+  "patch": {
+    "tags": [
+      "Question Bank"
+    ],
+    "summary": "Update question",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "$ref": "../../components/schemas/question-bank.yaml#/Question"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Invalid session"
+      },
+      "403": {
+        "description": "Admin required"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "../../components/schemas/question-bank.yaml#/UpdateQuestion"
+          }
+        }
+      }
+    },
+    "description": "If editing options, submit options and correctOptionId together."
+  },
+  "delete": {
+    "tags": [
+      "Question Bank"
+    ],
+    "summary": "Delete question and queue image cleanup",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Invalid session"
+      },
+      "403": {
+        "description": "Admin required"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    }
+  }
+}

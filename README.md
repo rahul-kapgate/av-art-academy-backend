@@ -107,3 +107,35 @@ _BUCKET and _FORCE_PATH_STYLE for each previous provider (uppercase slug,
 hyphens replaced with underscores). Copy objects and update their recorded
 locations only after verifying the copies. Provider switching does not
 automatically migrate files. ImageKit course imagery remains unchanged.
+
+## Admin Question Bank (mock-test phase 1)
+
+Run `npm run db:migrate` before deploying. No new dependencies or storage
+credentials are needed. Existing DBByte configuration and `storage:cleanup`
+are reused for private JPEG/PNG/WebP question images (maximum 5 MiB).
+
+Create shared banks via /api/v1/admin/mock-test/banks. Create questions at
+/admin/mock-test/banks/:bankId/questions with questionText, difficulty,
+options (2–8 unique numeric IDs with nonempty text), correctOptionId,
+optional explanation and status (defaults to draft). Duplicate question
+text within a bank is rejected using a normalized SHA-256 hash and unique
+constraint. Bank names are case-insensitive unique. Only admins can see
+questions and correct answers. GET supports pagination, search, difficulty,
+status and image filters. Bank difficulty counts count published questions.
+
+Upload an image using PUT /api/v1/admin/mock-test/banks/:bankId/questions/:questionId/image?fileName=question.png
+with the raw file body and correct Content-Type. Use GET .../image/access
+for a signed preview URL, DELETE .../image to remove it. Replaced/deleted
+images enter the existing cleanup queue; run the private cleanup job
+periodically as before.
+
+PUT /api/v1/admin/courses/:id/mock-bank with {"bankId":"<uuid>"} assigns
+one active bank to a course, replacing any previous link. A bank can be
+shared across courses. DELETE removes only the assignment. Manage
+course_modules independently; no student-facing test access is introduced.
+
+Bank deletion requires an empty, unassigned bank. Archived banks cannot
+receive new questions or assignments until reactivated. Existing assignments
+remain. This phase does not import V2 data or create attempts, scoring,
+timer, or result APIs. Future attempt snapshots must retain referenced
+historical image objects before enabling historical-image cleanup.

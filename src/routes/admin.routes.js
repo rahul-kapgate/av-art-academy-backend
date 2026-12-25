@@ -8,7 +8,11 @@ import { listModules } from "../modules/course/modules/course-modules.controller
 
 import resourceRoutes from "../modules/resources/resource.routes.js";
 
+import questionBankRoutes from "../modules/mock-test/question-bank/question-bank.routes.js";
+
 const router = Router();
+
+router.use("/mock-test/banks", questionBankRoutes);
 
 router.use("/resources", resourceRoutes);
 

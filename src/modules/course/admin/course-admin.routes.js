@@ -18,6 +18,8 @@ import { getCourseModules, updateCourseModules } from "../modules/course-modules
 
 import { assignments, assign, changeAssignment, unassign } from "../../resources/resource.controller.js";
 
+import { getCourseBank, assignBank, unassignBank } from "../../mock-test/question-bank/question-bank.controller.js";
+
 const router = Router();
 
 router.use(authenticate);
@@ -45,6 +47,10 @@ router.get("/:id/resources", assignments);
 router.post("/:id/resources", assign);
 router.patch("/:id/resources/:resourceId", changeAssignment);
 router.delete("/:id/resources/:resourceId", unassign);
+
+router.get("/:id/mock-bank", getCourseBank);
+router.put("/:id/mock-bank", assignBank);
+router.delete("/:id/mock-bank", unassignBank);
 
 router.get("/:id", getCourse);
 

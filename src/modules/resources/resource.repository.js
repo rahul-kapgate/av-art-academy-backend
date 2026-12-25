@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
-import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs } from "../../db/schema.js";
+import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions } from "../../db/schema.js";
 
 const metadata = {
   id: resources.id, title: resources.title, description: resources.description,
@@ -119,7 +119,9 @@ export async function nextCleanup(tx) {
 }
 export async function isAttached(tx,object) {
   const [row] = await tx.select({id:resources.id}).from(resources).where(objectPredicate(resources,object)).limit(1);
-  return Boolean(row);
+  if (row) return true;
+  const [question] = await tx.select({id:mockQuestions.id}).from(mockQuestions).where(objectPredicate(mockQuestions,object)).limit(1);
+  return Boolean(question);
 }
 export const retryCleanup = (tx,row) => tx.update(storageCleanupJobs).set({
   attempts: row.attempts+1, availableAt:new Date(Date.now()+Math.min(86400000,60000*2**Math.min(row.attempts,10))),

@@ -311,3 +311,62 @@ export const storageCleanupJobs = pgTable("storage_cleanup_jobs", {
 	index("idx_storage_cleanup_due").on(table.availableAt),
 	check("storage_cleanup_attempts_check", sql`attempts >= 0`),
 ]).enableRLS();
+
+export const mockQuestionBanks = pgTable("mock_question_banks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 180 }).notNull(),
+	description: text(),
+	status: varchar({ length: 20 }).default("active").notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "fk_mock_banks_created_by" }).onDelete("set null"),
+	uniqueIndex("mock_banks_name_unique").on(sql`lower(${table.name})`),
+	check("mock_banks_status_check", sql`status IN ('active', 'archived')`),
+]).enableRLS();
+
+export const mockQuestions = pgTable("mock_questions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	bankId: uuid("bank_id").notNull(),
+	questionText: text("question_text").notNull(),
+	questionHash: char("question_hash", { length: 64 }).notNull(),
+	options: jsonb().notNull(),
+	correctOptionId: integer("correct_option_id").notNull(),
+	difficulty: varchar({ length: 20 }).notNull(),
+	explanation: text(),
+	status: varchar({ length: 20 }).default("draft").notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }),
+	storageBucket: varchar("storage_bucket", { length: 255 }),
+	objectKey: text("object_key"),
+	fileName: varchar("file_name", { length: 255 }),
+	fileSize: integer("file_size"),
+	mimeType: varchar("mime_type", { length: 100 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.bankId], foreignColumns: [mockQuestionBanks.id], name: "fk_mock_questions_bank" }).onDelete("restrict"),
+	unique("mock_questions_bank_hash_unique").on(table.bankId, table.questionHash),
+	unique("mock_questions_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	index("idx_mock_questions_bank_status_difficulty").on(table.bankId, table.status, table.difficulty),
+	check("mock_questions_difficulty_check", sql`difficulty IN ('easy', 'medium', 'hard')`),
+	check("mock_questions_status_check", sql`status IN ('draft', 'published', 'archived')`),
+	check("mock_questions_options_check", sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+	check("mock_questions_image_check", sql`
+		(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+		OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size > 0 AND mime_type IN ('image/jpeg', 'image/png', 'image/webp') AND mime_type IS NOT NULL)
+	`),
+]).enableRLS();
+
+export const courseMockBanks = pgTable("course_mock_banks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	bankId: uuid("bank_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_mock_banks_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.bankId], foreignColumns: [mockQuestionBanks.id], name: "fk_course_mock_banks_bank" }).onDelete("restrict"),
+	unique("course_mock_banks_course_unique").on(table.courseId),
+	index("idx_course_mock_banks_bank").on(table.bankId),
+]).enableRLS();

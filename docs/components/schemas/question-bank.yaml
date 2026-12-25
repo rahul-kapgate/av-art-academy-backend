@@ -1,0 +1,271 @@
+{
+  "Bank": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "totalQuestions": {
+        "type": "integer"
+      },
+      "publishedQuestions": {
+        "type": "integer"
+      },
+      "easy": {
+        "type": "integer"
+      },
+      "medium": {
+        "type": "integer"
+      },
+      "hard": {
+        "type": "integer"
+      },
+      "assignmentCount": {
+        "type": "integer"
+      }
+    }
+  },
+  "CreateBank": {
+    "type": "object",
+    "required": [
+      "name"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "UpdateBank": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      }
+    }
+  },
+  "Question": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "bankId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "minItems": 2,
+        "maxItems": 8
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      },
+      "hasImage": {
+        "type": "boolean"
+      },
+      "fileName": {
+        "type": "string",
+        "nullable": true
+      },
+      "fileSize": {
+        "type": "integer",
+        "nullable": true
+      },
+      "mimeType": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "CreateQuestion": {
+    "type": "object",
+    "required": [
+      "questionText",
+      "options",
+      "correctOptionId",
+      "difficulty"
+    ],
+    "properties": {
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "minItems": 2,
+        "maxItems": 8
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      }
+    }
+  },
+  "UpdateQuestion": {
+    "type": "object",
+    "properties": {
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "minItems": 2,
+        "maxItems": 8
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      }
+    }
+  },
+  "Assignment": {
+    "type": "object",
+    "nullable": true,
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "bankId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      }
+    }
+  }
+}

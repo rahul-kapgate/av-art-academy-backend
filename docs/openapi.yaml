@@ -39,6 +39,9 @@ tags:
   - name: Resources
     description: Shared resource library and course assignments
 
+  - name: Question Bank
+    description: Admin-only shared mock question banks and course assignments
+
 paths:
   /health:
     get:
@@ -173,6 +176,27 @@ paths:
 
   /api/v1/courses/{id}/resources/{resourceId}/access:
     $ref: "./paths/resources/access.yaml"
+
+  /api/v1/admin/mock-test/banks:
+    $ref: "./paths/mock-test/banks.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}:
+    $ref: "./paths/mock-test/bank.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions:
+    $ref: "./paths/mock-test/questions.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}:
+    $ref: "./paths/mock-test/question.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}/image:
+    $ref: "./paths/mock-test/image.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}/image/access:
+    $ref: "./paths/mock-test/image-access.yaml"
+
+  /api/v1/admin/courses/{id}/mock-bank:
+    $ref: "./paths/mock-test/course-bank.yaml"
 
 components:
   securitySchemes:

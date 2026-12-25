@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -26,6 +26,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
 	}),
 	courses: many(courses),
 	resources: many(resources),
+	mockQuestionBanks: many(mockQuestionBanks),
 }));
 
 export const passwordResetSessionsRelations = relations(passwordResetSessions, ({one}) => ({
@@ -54,6 +55,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseDetails: one(courseDetails),
 	courseModules: many(courseModules),
 	courseResources: many(courseResources),
+	courseMockBanks: many(courseMockBanks),
 }));
 
 export const courseDetailsRelations = relations(courseDetails, ({one}) => ({
@@ -79,4 +81,17 @@ export const resourcesRelations = relations(resources, ({one, many}) => ({
 export const courseResourcesRelations = relations(courseResources, ({one}) => ({
 	course: one(courses, { fields: [courseResources.courseId], references: [courses.id] }),
 	resource: one(resources, { fields: [courseResources.resourceId], references: [resources.id] }),
+}));
+
+export const mockQuestionBanksRelations = relations(mockQuestionBanks, ({one, many}) => ({
+	creator: one(users, { fields: [mockQuestionBanks.createdBy], references: [users.id] }),
+	questions: many(mockQuestions),
+	courseMockBanks: many(courseMockBanks),
+}));
+export const mockQuestionsRelations = relations(mockQuestions, ({one}) => ({
+	bank: one(mockQuestionBanks, { fields: [mockQuestions.bankId], references: [mockQuestionBanks.id] }),
+}));
+export const courseMockBanksRelations = relations(courseMockBanks, ({one}) => ({
+	course: one(courses, { fields: [courseMockBanks.courseId], references: [courses.id] }),
+	bank: one(mockQuestionBanks, { fields: [courseMockBanks.bankId], references: [mockQuestionBanks.id] }),
 }));
