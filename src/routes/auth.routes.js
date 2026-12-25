@@ -12,7 +12,11 @@ import logoutRoutes from "../modules/auth/logout/logout.routes.js";
 
 import googleRoutes from "../modules/auth/google/google.routes.js";
 
+import accountDeletionRoutes from "../modules/auth/account-deletion/account-deletion.routes.js";
+
 const router = Router();
+
+router.use("/account-deletion", accountDeletionRoutes);
 
 router.use("/register", registrationRoutes);
 

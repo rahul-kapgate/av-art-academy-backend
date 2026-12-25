@@ -14,6 +14,7 @@ export const otpVerifications = pgTable("otp_verifications", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	userId: uuid("user_id"),
 }, (table) => [
+	index("idx_otp_account_deletion_user").on(table.userId, table.createdAt).where(sql`purpose = 'account_deletion'`),
 	index("idx_otp_forgot_password_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((purpose)::text = 'forgot_password'::text)`),
 	foreignKey({
 			columns: [table.pendingUserId],
@@ -26,7 +27,7 @@ export const otpVerifications = pgTable("otp_verifications", {
 			name: "fk_otp_user"
 		}).onDelete("cascade"),
 	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
-	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying])::text[])`),
+	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying])::text[])`),
 ]).enableRLS();
 
 export const pendingUsers = pgTable("pending_users", {
@@ -103,12 +104,17 @@ export const users = pgTable("users", {
 	passwordHash: text("password_hash"),
 	passwordChangedAt: timestamp("password_changed_at", { withTimezone: true, mode: 'date' }),
 	roleId: uuid("role_id").notNull(),
+	accountStatus: varchar("account_status", { length: 20 }).default("active").notNull(),
+	deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true, mode: "date" }),
+	deletionScheduledAt: timestamp("deletion_scheduled_at", { withTimezone: true, mode: "date" }),
 }, (table) => [
 	foreignKey({
 			columns: [table.roleId],
 			foreignColumns: [roles.id],
 			name: "fk_users_role"
 		}),
+	index("idx_users_due_deletion").on(table.deletionScheduledAt).where(sql`account_status = 'pending_deletion'`),
+	check("users_account_deletion_check", sql`(account_status = 'active' AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
 	unique("users_email_unique").on(table.email),
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),

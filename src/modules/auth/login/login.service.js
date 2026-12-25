@@ -1,3 +1,4 @@
+import { recoveryChallenge } from "../account-deletion/account-deletion.recovery.js";
 import { sql } from "drizzle-orm";
 import { acquireTransactionClient } from "../../../config/database.js";
 
@@ -16,6 +17,7 @@ import {
 
 import {
   findUserByEmail,
+  findUserByIdForUpdate,
   revokeSameDeviceSession,
   createSession,
 } from "./login.repository.js";
@@ -39,7 +41,7 @@ export const loginUser = async ({
   ipAddress,
   userAgent,
 }) => {
-  const user = await findUserByEmail(email);
+  let user = await findUserByEmail(email);
 
   if (!user || !user.password_hash) {
     throw invalidCredentials();
@@ -63,6 +65,15 @@ export const loginUser = async ({
 
   try {
     await client.begin();
+
+    const current = await findUserByIdForUpdate(user.id, client);
+    if (!current || current.password_hash !== user.password_hash) throw invalidCredentials();
+    user = current;
+    const recovery = recoveryChallenge(user);
+    if (recovery) {
+      await client.commit();
+      return { recovery };
+    }
 
     /*
      * Prevent two simultaneous logins

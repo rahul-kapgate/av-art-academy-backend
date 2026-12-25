@@ -49,6 +49,11 @@ export const login = async (
         ) ?? null,
     });
 
+  if (result.recovery) {
+    const { status, ...body } = result.recovery;
+    return res.set("Cache-Control", "no-store").status(status).json({ success: false, ...body });
+  }
+
   /*
    * WEB:
    * refresh token stays HttpOnly.

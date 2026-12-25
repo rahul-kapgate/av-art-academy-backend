@@ -85,6 +85,15 @@ paths:
   /api/v1/auth/google:
     $ref: "./paths/auth/google.yaml"
 
+  /api/v1/auth/account-deletion/request:
+    $ref: "./paths/auth/account-deletion-request.yaml"
+
+  /api/v1/auth/account-deletion/verify:
+    $ref: "./paths/auth/account-deletion-verify.yaml"
+
+  /api/v1/auth/account-deletion/cancel:
+    $ref: "./paths/auth/account-deletion-cancel.yaml"
+
   /api/v1/auth/forgot-password/request:
     $ref: "./paths/auth/forgot-password-request.yaml"
 

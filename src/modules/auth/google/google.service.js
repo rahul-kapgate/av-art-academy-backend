@@ -1,3 +1,4 @@
+import { recoveryChallenge } from "../account-deletion/account-deletion.recovery.js";
 import { sql } from "drizzle-orm";
 import { OAuth2Client } from "google-auth-library";
 
@@ -170,6 +171,9 @@ export const authenticateWithGoogle = async ({
          * is authoritative for the email.
          */
         if (!emailUser.google_id) {
+          if (emailUser.account_status !== "active") {
+            throw new AppError("Sign in using your original login method to recover your account.", 409);
+          }
           if (!googleAuthoritative) {
             throw new AppError(
               "Sign in with your password first to link this Google account.",
@@ -209,6 +213,12 @@ export const authenticateWithGoogle = async ({
           client,
         );
       }
+    }
+
+    const recovery = recoveryChallenge(user);
+    if (recovery) {
+      await client.commit();
+      return { recovery };
     }
 
     /*

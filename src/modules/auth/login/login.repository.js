@@ -3,11 +3,18 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { users, userSessions } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
-export const findUserByEmail = async (email, client = db) => {
-  const [user] = await client.select(fields(users,
+const loginFields = fields(users,
     "id", "name", "email", "mobile", "profile_picture", "auth_provider",
-    "password_hash", "password_changed_at",
-  )).from(users).where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
+    "password_hash", "password_changed_at", "account_status",
+    "deletion_requested_at", "deletion_scheduled_at");
+
+export const findUserByIdForUpdate = async (userId, client) => {
+  const [user] = await client.select(loginFields).from(users).where(eq(users.id, userId)).for("update");
+  return user ?? null;
+};
+
+export const findUserByEmail = async (email, client = db) => {
+  const [user] = await client.select(loginFields).from(users).where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
   return user ?? null;
 };
 
