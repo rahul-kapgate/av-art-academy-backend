@@ -80,7 +80,7 @@ that anonymous access to the private bucket is denied.
 Create a draft with POST /api/v1/admin/resources (PDF, image or HTTPS link).
 For PDF/image drafts upload with PUT /api/v1/admin/resources/:id/file?fileName=notes.pdf:
 send the binary file body, not multipart JSON, with its MIME Content-Type.
-File types: PDF, JPEG, PNG and WebP, with basic signature checks and a 10 MiB
+PDF documents use DBByte (or the active S3-compatible provider). JPEG, PNG and WebP images use private ImageKit uploads, with basic signature checks and a 10 MiB
 limit. Publish or archive with PATCH /api/v1/admin/resources/:id. Resource
 type is immutable. Admin preview URL: GET /api/v1/admin/resources/:id/access.
 
@@ -111,8 +111,10 @@ automatically migrate files. ImageKit course imagery remains unchanged.
 ## Admin Question Bank (mock-test phase 1)
 
 Run `npm run db:migrate` before deploying. No new dependencies or storage
-credentials are needed. Existing DBByte configuration and `storage:cleanup`
-are reused for private JPEG/PNG/WebP question images (maximum 5 MiB).
+credentials are needed. Private JPEG/PNG/WebP question images (maximum 5 MiB)
+use the existing IMAGEKIT_PRIVATE_KEY and IMAGEKIT_URL_ENDPOINT. Existing
+DBByte images still use their recorded provider. The same storage:cleanup job
+handles both providers.
 
 Create shared banks via /api/v1/admin/mock-test/banks. Create questions at
 /admin/mock-test/banks/:bankId/questions with questionText, difficulty,
@@ -139,3 +141,18 @@ receive new questions or assignments until reactivated. Existing assignments
 remain. This phase does not import V2 data or create attempts, scoring,
 timer, or result APIs. Future attempt snapshots must retain referenced
 historical image objects before enabling historical-image cleanup.
+
+### ImageKit routing for resources and questions
+
+Apply migration 0007 before deploying the updated backend. No admin UI changes
+are required; API payloads and five-minute signed access URLs are unchanged.
+New resource images use /resources/images/<resource-id>/<uuid>.<ext> and
+new question images use /mock-tests/questions/<question-id>/<uuid>.<ext>.
+PostgreSQL records the provider, path, ImageKit file ID and unsigned base URL;
+the unsigned URL is never returned by the resource/question APIs. Uploads are
+private and previews use signed URLs generated server-side. Do not enable
+public named transformations for restricted files. Keep existing ImageKit
+credentials for this media library and existing DBByte credentials while
+legacy files/cleanup jobs remain. Do not manually rename managed ImageKit files.
+The cleanup queue can recover uploads by exact path, even if the DB commit fails.
+No existing files are copied or deleted by the migration itself.

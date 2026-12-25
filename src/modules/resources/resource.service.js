@@ -17,7 +17,7 @@ const requireCourse = async (id,tx=db,lock=false) => {
 };
 // Admin metadata does not expose credentials, but may show an external link.
 export function adminResource(row) {
-  const {storageProvider,storageBucket,objectKey,createdBy,...rest} = row;
+  const {storageProvider,storageBucket,objectKey,imagekitFileId,imageUrl,createdBy,...rest} = row;
   return {...rest,hasFile:Boolean(objectKey)};
 }
 export const listResources = repo.listResources;
@@ -38,16 +38,18 @@ export async function updateResource(id,input) {
 export async function uploadResourceFile(id,file) {
   const initial = await requireResource(id);
   if (initial.resourceType !== file.resourceType) throw new AppError("File must match resource type.",400);
-  const object = store.createObjectLocation(id,file.extension);
+  const object = file.resourceType === "image"
+    ? store.createImageLocation(id,file.extension,"resources/images")
+    : store.createObjectLocation(id,file.extension);
   // Queue the new key BEFORE upload; a crash or failed DB commit still leaves
   // an object that the cleanup task can remove. Upload times out well before this delay.
   await repo.queueCleanup(db,object,new Date(Date.now()+3600000));
-  await store.uploadFile(object,file.bytes,file.mimeType);
+  const uploaded = await store.uploadFile(object,file.bytes,file.mimeType);
   return db.transaction(async tx => {
     const row = await requireResource(id,tx,true);
     if (row.resourceType !== file.resourceType) throw new AppError("File must match resource type.",400);
     const saved = await repo.updateResource(tx,id,{
-      ...object,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType,
+      ...object,imagekitFileId: uploaded?.imagekitFileId ?? null,imageUrl: uploaded?.imageUrl ?? null,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType,
     });
     await repo.queueCleanup(tx,repo.objectLocation(row));
     await repo.removeCleanup(tx,object);

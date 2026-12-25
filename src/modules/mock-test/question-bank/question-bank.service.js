@@ -28,7 +28,7 @@ async function requireCourse(id,tx=db,lock=false) {
 }
 const requireActive=bank=>{if(bank.status!=="active")throw new AppError("Reactivate the question bank first.",409);};
 function adminQuestion(row) {
-  const {questionHash,storageProvider,storageBucket,objectKey,...rest}=row;
+  const {questionHash,storageProvider,storageBucket,objectKey,imagekitFileId,imageUrl,...rest}=row;
   return {...rest,hasImage:Boolean(objectKey)};
 }
 export const listBanks=repo.listBanks;
@@ -93,13 +93,13 @@ export async function deleteQuestion(bankId,id) {
 }
 export async function uploadImage(bankId,id,file) {
   await requireQuestion(bankId,id);
-  const object=storage.createObjectLocation(id,file.extension,"mock-tests/question-images");
+  const object=storage.createImageLocation(id,file.extension,"mock-tests/questions");
   await queueCleanup(db,object,new Date(Date.now()+3600000));
-  await storage.uploadFile(object,file.bytes,file.mimeType);
+  const uploaded=await storage.uploadFile(object,file.bytes,file.mimeType);
   return db.transaction(async tx=>{
     await requireBank(bankId,tx,true);
     const row=await requireQuestion(bankId,id,tx,true);
-    const saved=await repo.updateQuestion(tx,bankId,id,{...object,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
+    const saved=await repo.updateQuestion(tx,bankId,id,{...object,...uploaded,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
     await queueCleanup(tx,objectLocation(row));
     await removeCleanup(tx,object);
     return adminQuestion(saved);
@@ -111,7 +111,7 @@ export async function removeImage(bankId,id) {
     const row=await requireQuestion(bankId,id,tx,true);
     await queueCleanup(tx,objectLocation(row));
     return adminQuestion(await repo.updateQuestion(tx,bankId,id,{
-      storageProvider:null,storageBucket:null,objectKey:null,fileName:null,fileSize:null,mimeType:null,
+      storageProvider:null,storageBucket:null,objectKey:null,imagekitFileId:null,imageUrl:null,fileName:null,fileSize:null,mimeType:null,
     }));
   });
 }

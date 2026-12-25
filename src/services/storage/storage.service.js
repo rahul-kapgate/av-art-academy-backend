@@ -2,9 +2,13 @@ import { randomUUID } from "node:crypto";
 import { getStorageConfig } from "../../config/storage.js";
 import AppError from "../../utils/AppError.js";
 import { s3Provider } from "./s3.provider.js";
+import { createImageLocation, imagekitProvider } from "./imagekit.provider.js";
+
+export { createImageLocation };
 
 export function createObjectLocation(resourceId, extension, namespace = "resources") {
   const config = getStorageConfig();
+  if (config.provider === "imagekit") throw new AppError("Use a document storage provider.", 503);
   return {
     storageProvider: config.provider,
     storageBucket: config.bucket,
@@ -13,13 +17,14 @@ export function createObjectLocation(resourceId, extension, namespace = "resourc
 }
 
 async function execute(object, operation, ...args) {
-  const config = getStorageConfig(object.storageProvider);
   try {
-    const provider = await s3Provider(config);
+    const provider = object.storageProvider === "imagekit"
+      ? imagekitProvider
+      : await s3Provider(getStorageConfig(object.storageProvider));
     return await provider[operation](object, ...args);
   } catch {
     // SDK errors may include a signed URL or other sensitive details.
-    throw new AppError("Resource storage operation failed. Please try again.", 503);
+    throw new AppError("File storage operation failed. Please try again.", 503);
   }
 }
 

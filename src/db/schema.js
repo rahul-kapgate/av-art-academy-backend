@@ -255,6 +255,8 @@ export const resources = pgTable("resources", {
 	storageProvider: varchar("storage_provider", { length: 40 }),
 	storageBucket: varchar("storage_bucket", { length: 255 }),
 	objectKey: text("object_key"),
+	imagekitFileId: text("imagekit_file_id"),
+	imageUrl: text("image_url"),
 	fileName: varchar("file_name", { length: 255 }),
 	fileSize: integer("file_size"),
 	mimeType: varchar("mime_type", { length: 100 }),
@@ -277,6 +279,10 @@ export const resources = pgTable("resources", {
 		))
 	`),
 	check("resources_publish_check", sql`status <> 'published' OR resource_type = 'link' OR object_key IS NOT NULL`),
+	check("resources_imagekit_metadata_check", sql`
+		(storage_provider IS NOT DISTINCT FROM 'imagekit' AND resource_type = 'image' AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL)
+		OR (storage_provider IS DISTINCT FROM 'imagekit' AND imagekit_file_id IS NULL AND image_url IS NULL)
+	`),
 ]).enableRLS();
 
 export const courseResources = pgTable("course_resources", {
@@ -339,6 +345,8 @@ export const mockQuestions = pgTable("mock_questions", {
 	storageProvider: varchar("storage_provider", { length: 40 }),
 	storageBucket: varchar("storage_bucket", { length: 255 }),
 	objectKey: text("object_key"),
+	imagekitFileId: text("imagekit_file_id"),
+	imageUrl: text("image_url"),
 	fileName: varchar("file_name", { length: 255 }),
 	fileSize: integer("file_size"),
 	mimeType: varchar("mime_type", { length: 100 }),
@@ -355,6 +363,10 @@ export const mockQuestions = pgTable("mock_questions", {
 	check("mock_questions_image_check", sql`
 		(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
 		OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size > 0 AND mime_type IN ('image/jpeg', 'image/png', 'image/webp') AND mime_type IS NOT NULL)
+	`),
+	check("mock_questions_imagekit_metadata_check", sql`
+		(storage_provider IS NOT DISTINCT FROM 'imagekit' AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL)
+		OR (storage_provider IS DISTINCT FROM 'imagekit' AND imagekit_file_id IS NULL AND image_url IS NULL)
 	`),
 ]).enableRLS();
 
