@@ -10,7 +10,10 @@ import resourceRoutes from "../modules/resources/resource.routes.js";
 
 import questionBankRoutes from "../modules/mock-test/question-bank/question-bank.routes.js";
 
+import pyqRoutes from "../modules/pyq/pyq.routes.js";
+
 const router = Router();
+router.use("/pyq/papers",pyqRoutes);
 
 router.use("/mock-test/banks", questionBankRoutes);
 

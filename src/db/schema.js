@@ -382,3 +382,68 @@ export const courseMockBanks = pgTable("course_mock_banks", {
 	unique("course_mock_banks_course_unique").on(table.courseId),
 	index("idx_course_mock_banks_bank").on(table.bankId),
 ]).enableRLS();
+
+export const pyqPapers = pgTable("pyq_papers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: varchar({length:180}).notNull(),
+  year: integer().notNull(),
+  examDay: integer("exam_day"),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  status: varchar({length:20}).default("draft").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_pyq_papers_creator"}).onDelete("set null"),
+  index("idx_pyq_papers_year").on(t.year,t.examDay),
+  check("pyq_papers_config_check",sql`year BETWEEN 1900 AND 2200 AND (exam_day IS NULL OR exam_day BETWEEN 1 AND 31) AND total_questions BETWEEN 1 AND 500 AND duration_minutes BETWEEN 1 AND 600`),
+  check("pyq_papers_status_check",sql`status IN ('draft','published','archived')`),
+]).enableRLS();
+
+export const pyqQuestions = pgTable("pyq_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  paperId: uuid("paper_id").notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  marks: integer().default(1).notNull(),
+  explanation: text(),
+  displayOrder: integer("display_order").notNull(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  imagekitFileId: text("imagekit_file_id"),
+  imageUrl: text("image_url"),
+  fileName: varchar("file_name",{length:255}),
+  fileSize: integer("file_size"),
+  mimeType: varchar("mime_type",{length:100}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_pyq_questions_paper"}).onDelete("restrict"),
+  unique("pyq_questions_order_unique").on(t.paperId,t.displayOrder),
+  unique("pyq_questions_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey),
+  check("pyq_questions_fields_check",sql`difficulty IN ('easy','medium','hard') AND marks BETWEEN 1 AND 100 AND display_order > 0`),
+  check("pyq_questions_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+  check("pyq_questions_image_check",sql`
+    (storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND imagekit_file_id IS NULL AND image_url IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+    OR (storage_provider IS NOT DISTINCT FROM 'imagekit' AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size BETWEEN 1 AND 5242880 AND mime_type IS NOT NULL AND mime_type IN ('image/jpeg','image/png','image/webp'))
+  `),
+]).enableRLS();
+
+export const coursePyqPapers = pgTable("course_pyq_papers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  paperId: uuid("paper_id").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_pyq_papers_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_course_pyq_papers_paper"}).onDelete("restrict"),
+  unique("course_pyq_papers_unique").on(t.courseId,t.paperId),
+  index("idx_course_pyq_papers_order").on(t.courseId,t.displayOrder),
+  index("idx_course_pyq_papers_paper").on(t.paperId),
+  check("course_pyq_papers_order_check",sql`display_order > 0`),
+]).enableRLS();

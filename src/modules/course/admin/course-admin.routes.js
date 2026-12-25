@@ -20,6 +20,8 @@ import { assignments, assign, changeAssignment, unassign } from "../../resources
 
 import { getCourseBank, assignBank, unassignBank } from "../../mock-test/question-bank/question-bank.controller.js";
 
+import {getCoursePapers,assignPapers,changeAssignment as changePyqAssignment,unassignPaper} from "../../pyq/pyq.controller.js";
+
 const router = Router();
 
 router.use(authenticate);
@@ -51,6 +53,11 @@ router.delete("/:id/resources/:resourceId", unassign);
 router.get("/:id/mock-bank", getCourseBank);
 router.put("/:id/mock-bank", assignBank);
 router.delete("/:id/mock-bank", unassignBank);
+
+router.get("/:id/pyq-papers",getCoursePapers);
+router.post("/:id/pyq-papers",assignPapers);
+router.patch("/:id/pyq-papers/:paperId",changePyqAssignment);
+router.delete("/:id/pyq-papers/:paperId",unassignPaper);
 
 router.get("/:id", getCourse);
 

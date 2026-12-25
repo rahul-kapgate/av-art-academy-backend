@@ -156,3 +156,90 @@ credentials for this media library and existing DBByte credentials while
 legacy files/cleanup jobs remain. Do not manually rename managed ImageKit files.
 The cleanup queue can recover uploads by exact path, even if the DB commit fails.
 No existing files are copied or deleted by the migration itself.
+
+### One-time MAH AAC CET question import
+
+The bundled data file is the user's V2 export (599 questions, 53 with images),
+targeting existing active bank b15cba36-a1eb-4bc8-80d3-01af2c92d298.
+Verify the target DATABASE_URL and back up the new database before running.
+Migration 0007_imagekit_media_storage must already be applied.
+
+```sh
+node scripts/import-mock-questions.mjs --dry-run
+node scripts/import-mock-questions.mjs --check
+node scripts/import-mock-questions.mjs --apply
+```
+
+Dry-run validates the complete export offline. Check verifies the target bank
+and prints conflicts without changing anything. Apply imports text-only
+questions as published and image questions as draft until ImageKit signed
+delivery is verified. Leave the question bank unedited while importing and
+run only one import process at a time. Failed rows are reported by legacy ID
+and can be retried with the same command. No old Supabase data is modified.
+Existing questions with different IDs/content, archived status, or manually
+changed images are not overwritten. Keep old files until you verify results.
+
+If old public Supabase URLs no longer work, export the images with their
+original basenames into a local folder (no subfolders), then use:
+
+```sh
+node scripts/import-mock-questions.mjs --apply --images-dir=./old-images
+```
+
+Files must be valid JPEG/PNG/WebP images at most 5 MiB. The script uses the
+existing ImageKit upload service and cleanup queue. The source JSON is only
+for migration, not served publicly. The script does not assign a bank to a
+course or create attempts/results.
+
+## PYQ Paper Management (admin phase)
+
+Run `npm run db:migrate` to apply 0008_pyq_papers. Admin-only APIs are
+documented under PYQ Management. Create each paper with title, year, optional
+examDay, totalQuestions (1–500), and durationMinutes (1–600). Questions have
+2–8 options, a correct option, difficulty, positive integer marks, optional
+explanation and optional private ImageKit image (JPEG/PNG/WebP up to 5 MiB).
+
+Questions append in creation order; PATCH question/order with direction up/down
+swaps adjacent questions. Published or archived papers must return to draft
+before editing questions or configuration. Publication requires an exact
+question count. Papers are reusable across courses via course_pyq_papers,
+with per-course displayOrder; module availability is managed separately.
+A paper may be assigned as draft but archived papers cannot be newly assigned.
+Deletion requires an empty unassigned paper. Image replacements/deletions use
+the existing durable storage cleanup queue. Existing ImageKit configuration is
+reused, and question images are stored under /pyq/questions/<id>/<uuid>.<ext>.
+
+No student-facing test, attempts, scoring or old PYQ data import is included.
+
+### One-time V2 PYQ import
+
+After applying migration 0008, back up the destination database and ensure
+DATABASE_URL points at the new database and ImageKit is configured. The old
+exports contain 21 papers, 839 questions, and 126 image URLs. They do not
+contain durations: the import defaults to 60 minutes per paper, configurable
+with --duration-minutes=N (same value on retries). Titles are generated from
+exam year/day. Original question order is ascending old question ID.
+
+```sh
+node scripts/import-pyq-papers.mjs --dry-run
+node scripts/import-pyq-papers.mjs --check
+node scripts/import-pyq-papers.mjs --apply
+```
+
+Only --apply changes anything. Each paper is created as a draft with stable
+UUIDs and original question text, options, answers, marks, difficulty and
+timestamps. An entire paper is published only after the original question
+count and every required signed ImageKit image are verified. Repeat --apply
+with the same duration to resume draft papers without duplicating completed
+papers/images. Manually changed or conflicting paper/question data is not
+overwritten. Run one import process at a time; do not edit papers during
+migration. No old database or storage changes are performed.
+
+If old public image URLs are unavailable, download the files preserving the
+old paper-ID subfolders and original basenames (old-images/<paper-id>/<name>),
+then use --apply --images-dir=./old-images. The importer detects actual JPEG,
+PNG or WebP content even if the extension is incorrect (5 MiB per file).
+
+The script does not assign papers to courses because the old course ID is
+not a new UUID. Assign the imported papers through Course Management after
+verification. No attempt history or student APIs are imported.

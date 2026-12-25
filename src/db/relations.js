@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -56,6 +56,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseModules: many(courseModules),
 	courseResources: many(courseResources),
 	courseMockBanks: many(courseMockBanks),
+	coursePyqPapers: many(coursePyqPapers),
 }));
 
 export const courseDetailsRelations = relations(courseDetails, ({one}) => ({
@@ -94,4 +95,17 @@ export const mockQuestionsRelations = relations(mockQuestions, ({one}) => ({
 export const courseMockBanksRelations = relations(courseMockBanks, ({one}) => ({
 	course: one(courses, { fields: [courseMockBanks.courseId], references: [courses.id] }),
 	bank: one(mockQuestionBanks, { fields: [courseMockBanks.bankId], references: [mockQuestionBanks.id] }),
+}));
+
+export const pyqPapersRelations = relations(pyqPapers, ({one,many}) => ({
+  creator: one(users, {fields:[pyqPapers.createdBy],references:[users.id]}),
+  questions: many(pyqQuestions),
+  coursePyqPapers: many(coursePyqPapers),
+}));
+export const pyqQuestionsRelations = relations(pyqQuestions, ({one}) => ({
+  paper: one(pyqPapers,{fields:[pyqQuestions.paperId],references:[pyqPapers.id]}),
+}));
+export const coursePyqPapersRelations = relations(coursePyqPapers, ({one}) => ({
+  course: one(courses,{fields:[coursePyqPapers.courseId],references:[courses.id]}),
+  paper: one(pyqPapers,{fields:[coursePyqPapers.paperId],references:[pyqPapers.id]}),
 }));

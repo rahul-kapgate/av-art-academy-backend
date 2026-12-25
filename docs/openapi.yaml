@@ -42,6 +42,9 @@ tags:
   - name: Question Bank
     description: Admin-only shared mock question banks and course assignments
 
+  - name: PYQ Management
+    description: Admin-only previous-year papers and shared course assignments
+
 paths:
   /health:
     get:
@@ -197,6 +200,33 @@ paths:
 
   /api/v1/admin/courses/{id}/mock-bank:
     $ref: "./paths/mock-test/course-bank.yaml"
+
+  /api/v1/admin/pyq/papers:
+    $ref: './paths/pyq/papers.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}:
+    $ref: './paths/pyq/paper.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions:
+    $ref: './paths/pyq/questions.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}:
+    $ref: './paths/pyq/question.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/order:
+    $ref: './paths/pyq/order.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/image:
+    $ref: './paths/pyq/image.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/image/access:
+    $ref: './paths/pyq/image-access.yaml'
+
+  /api/v1/admin/courses/{id}/pyq-papers:
+    $ref: './paths/pyq/course-papers.yaml'
+
+  /api/v1/admin/courses/{id}/pyq-papers/{paperId}:
+    $ref: './paths/pyq/course-paper.yaml'
 
 components:
   securitySchemes:
