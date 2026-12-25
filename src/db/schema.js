@@ -216,3 +216,32 @@ export const courseDetails = pgTable("course_details", {
 	check("course_details_includes_array_check", sql`jsonb_typeof(course_includes) = 'array'::text`),
 	check("course_details_learning_array_check", sql`jsonb_typeof(what_you_will_learn) = 'array'::text`),
 ]).enableRLS();
+
+export const modules = pgTable("modules", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	slug: varchar({ length: 100 }).notNull(),
+	displayOrder: integer("display_order").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	unique("modules_slug_unique").on(table.slug),
+	check("modules_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+	check("modules_display_order_check", sql`display_order > 0`),
+]).enableRLS();
+
+export const courseModules = pgTable("course_modules", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	moduleId: uuid("module_id").notNull(),
+	isEnabled: boolean("is_enabled").default(false).notNull(),
+	displayOrder: integer("display_order").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_modules_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.moduleId], foreignColumns: [modules.id], name: "fk_course_modules_module" }).onDelete("restrict"),
+	unique("course_modules_course_module_unique").on(table.courseId, table.moduleId),
+	index("idx_course_modules_module").on(table.moduleId),
+	index("idx_course_modules_enabled_order").on(table.courseId, table.displayOrder).where(sql`is_enabled = true`),
+	check("course_modules_display_order_check", sql`display_order > 0`),
+]).enableRLS();

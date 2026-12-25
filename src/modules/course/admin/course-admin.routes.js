@@ -14,6 +14,8 @@ import {
   getCourseImageUploadAuth,
 } from "./course-admin.controller.js";
 
+import { getCourseModules, updateCourseModules } from "../modules/course-modules.controller.js";
+
 const router = Router();
 
 router.use(authenticate);
@@ -33,6 +35,9 @@ router.patch("/:id/details", updateCourseDetails);
 router.post("/:id/publish", publishCourse);
 
 router.post("/:id/archive", archiveCourse);
+
+router.get("/:id/modules", getCourseModules);
+router.put("/:id/modules", updateCourseModules);
 
 router.get("/:id", getCourse);
 

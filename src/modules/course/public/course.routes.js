@@ -2,6 +2,8 @@ import { Router } from "express";
 
 import { getPublicCourses, getPublicCourseBySlug } from "./course.controller.js";
 
+import { getVisibleModules } from "../modules/course-modules.controller.js";
+
 const router = Router();
 
 /**
@@ -11,6 +13,8 @@ const router = Router();
  */
 
 router.get("/", getPublicCourses);
+
+router.get("/:id/modules", getVisibleModules);
 
 router.get("/:slug", getPublicCourseBySlug);
 
