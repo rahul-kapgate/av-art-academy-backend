@@ -6,7 +6,12 @@ import { getVisibleModules } from "../modules/course-modules.controller.js";
 
 import { visible, access } from "../../resources/resource.controller.js";
 
+import {authenticate} from "../../../middlewares/authenticate.js";
+import {requireRole} from "../../../middlewares/requireRole.js";
+import {free} from "../../enrollment/enrollment.controller.js";
+
 const router = Router();
+router.post("/:courseId/enroll",authenticate,requireRole("user"),free);
 
 /**
  * Public course APIs

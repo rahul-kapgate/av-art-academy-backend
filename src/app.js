@@ -14,6 +14,7 @@ import { env } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import courseRoute from "./routes/course.route.js";
+import {studentEnrollmentRoutes} from "./modules/enrollment/enrollment.routes.js";
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -130,6 +131,7 @@ app.get("/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
+app.use("/api/v1/me/enrollments",studentEnrollmentRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

@@ -14,7 +14,10 @@ import pyqRoutes from "../modules/pyq/pyq.routes.js";
 
 import videoRoutes from "../modules/video/video.routes.js";
 
+import {adminEnrollmentRoutes} from "../modules/enrollment/enrollment.routes.js";
+
 const router = Router();
+router.use("/enrollments",adminEnrollmentRoutes);
 router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);
 

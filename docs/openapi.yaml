@@ -42,6 +42,8 @@ tags:
   - name: Question Bank
     description: Admin-only shared mock question banks and course assignments
 
+  - name: Enrollment Management
+    description: Free self-enrollment and manual admin enrollment
   - name: Video Management
     description: Reusable video sections and lectures
   - name: PYQ Management
@@ -256,6 +258,36 @@ paths:
 
   /api/v1/admin/courses/{id}/video-sections/{sectionId}:
     $ref: './paths/video/course-section.yaml'
+
+  /api/v1/admin/enrollments:
+    $ref: './paths/enrollments/admin-list.yaml'
+
+  /api/v1/admin/enrollments/students:
+    $ref: './paths/enrollments/students.yaml'
+
+  /api/v1/admin/enrollments/{id}:
+    $ref: './paths/enrollments/admin-one.yaml'
+
+  /api/v1/admin/enrollments/{id}/activate:
+    $ref: './paths/enrollments/activate.yaml'
+
+  /api/v1/admin/enrollments/{id}/revoke:
+    $ref: './paths/enrollments/revoke.yaml'
+
+  /api/v1/admin/enrollments/{id}/restore:
+    $ref: './paths/enrollments/restore.yaml'
+
+  /api/v1/admin/enrollments/{id}/extend:
+    $ref: './paths/enrollments/extend.yaml'
+
+  /api/v1/courses/{courseId}/enroll:
+    $ref: './paths/enrollments/free.yaml'
+
+  /api/v1/me/enrollments:
+    $ref: './paths/enrollments/mine.yaml'
+
+  /api/v1/me/enrollments/{courseId}:
+    $ref: './paths/enrollments/my-course.yaml'
 
 components:
   securitySchemes:
