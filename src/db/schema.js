@@ -701,3 +701,72 @@ export const paymentWebhookEvents = pgTable("payment_webhook_events", {
   index("idx_webhook_event_state").on(t.status,t.receivedAt),
   check("webhook_event_check",sql`provider = 'razorpay' AND environment IN ('test','live') AND status IN ('received','processed','failed') AND attempts >= 0 AND payload_hash ~ '^[a-f0-9]{64}$' AND ((status = 'processed') = (processed_at IS NOT NULL))`),
 ]).enableRLS();
+
+// An attempt owns immutable question and scoring snapshots. Source questions may
+// later be edited or deleted without changing an existing attempt or its score.
+export const mockTestAttempts = pgTable("mock_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  bankId: uuid("bank_id"),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_mock_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_mock_attempt_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_mock_attempt_bank"}).onDelete("set null"),
+  uniqueIndex("mock_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL`),
+  index("idx_mock_attempt_user_course_created").on(t.userId,t.courseId,t.createdAt),
+  index("idx_mock_attempt_course").on(t.courseId),
+  index("idx_mock_attempt_deadline").on(t.deadlineAt).where(sql`status = 'in_progress'`),
+  check("mock_attempt_status_check",sql`status IN ('in_progress','submitted','expired')`),
+  check("mock_attempt_config_check",sql`total_questions > 0 AND duration_minutes > 0 AND deadline_at > started_at`),
+  check("mock_attempt_result_check",sql`
+    (status = 'in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score = correct_count AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+export const mockTestAttemptQuestions = pgTable("mock_test_attempt_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId],foreignColumns:[mockTestAttempts.id],name:"fk_mock_attempt_question_attempt"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[mockQuestions.id],name:"fk_mock_attempt_source_question"}).onDelete("set null"),
+  unique("mock_attempt_question_position_unique").on(t.attemptId,t.position),
+  unique("mock_attempt_question_source_unique").on(t.attemptId,t.sourceQuestionId),
+  index("idx_mock_attempt_question_source").on(t.sourceQuestionId),
+  index("idx_mock_attempt_question_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("mock_attempt_question_position_check",sql`position > 0`),
+  check("mock_attempt_question_difficulty_check",sql`difficulty IN ('easy','medium','hard')`),
+  check("mock_attempt_question_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) AND (selected_option_id IS NULL OR options @> jsonb_build_array(jsonb_build_object('id', selected_option_id))) ELSE false END`),
+  check("mock_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
+  check("mock_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();

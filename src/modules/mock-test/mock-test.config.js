@@ -1,4 +1,4 @@
-// Planned student mock-test format. The student attempt engine is a later phase.
+// Server-owned format for each newly created student attempt.
 export const MOCK_TEST_CONFIG = Object.freeze({
   questionsPerTest: 40,
   durationMinutes: 60,

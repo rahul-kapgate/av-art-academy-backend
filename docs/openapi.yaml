@@ -61,7 +61,24 @@ tags:
   - name: Student Learning
     description: Protected student dashboard and resources
 
+  - name: Student Mock Tests
+    description: Protected student mock test attempts, responses and results
+
 paths:
+  /api/v1/me/courses/{courseId}/mock-tests:
+    $ref: "./paths/mock-attempts/availability.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts:
+    $ref: "./paths/mock-attempts/attempts.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}:
+    $ref: "./paths/mock-attempts/attempt.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/questions/{questionId}:
+    $ref: "./paths/mock-attempts/answer.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/submit:
+    $ref: "./paths/mock-attempts/submit.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/result:
+    $ref: "./paths/mock-attempts/result.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/mock-attempts/image.yaml"
   /api/v1/me/courses/by-slug/{slug}:
     $ref: "./paths/learning/course.yaml"
   /api/v1/me/courses/{courseId}/modules:

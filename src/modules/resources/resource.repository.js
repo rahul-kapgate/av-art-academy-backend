@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
-import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, pyqQuestions, videoLectures } from "../../db/schema.js";
+import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, mockTestAttemptQuestions, pyqQuestions, videoLectures } from "../../db/schema.js";
 
 const metadata = {
   id: resources.id, title: resources.title, description: resources.description,
@@ -122,6 +122,9 @@ export async function isAttached(tx,object) {
   if (row) return true;
   const [question] = await tx.select({id:mockQuestions.id}).from(mockQuestions).where(objectPredicate(mockQuestions,object)).limit(1);
   if (question) return true;
+  // Keep old question images available for immutable attempt snapshots.
+  const [attemptQuestion] = await tx.select({id:mockTestAttemptQuestions.id}).from(mockTestAttemptQuestions).where(objectPredicate(mockTestAttemptQuestions,object)).limit(1);
+  if (attemptQuestion) return true;
   const [pyq] = await tx.select({id:pyqQuestions.id}).from(pyqQuestions).where(objectPredicate(pyqQuestions,object)).limit(1);
   if(pyq)return true;
   const [video] = await tx.select({id:videoLectures.id}).from(videoLectures).where(objectPredicate(videoLectures,object)).limit(1);

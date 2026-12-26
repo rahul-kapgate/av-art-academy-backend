@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -29,6 +29,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
 	mockQuestionBanks: many(mockQuestionBanks),
   videoSections: many(videoSections),
   studentEnrollments: many(courseEnrollments,{relationName:"student"}),
+  mockTestAttempts: many(mockTestAttempts),
   createdEnrollments: many(courseEnrollments,{relationName:"enroller"}),
   revokedEnrollments: many(courseEnrollments,{relationName:"revoker"}),
   enrollmentOrders: many(enrollmentOrders),
@@ -63,6 +64,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseModules: many(courseModules),
 	courseResources: many(courseResources),
 	courseMockBanks: many(courseMockBanks),
+  mockTestAttempts: many(mockTestAttempts),
 	coursePyqPapers: many(coursePyqPapers),
   courseVideoSections: many(courseVideoSections),
   enrollments: many(courseEnrollments),
@@ -97,9 +99,11 @@ export const courseResourcesRelations = relations(courseResources, ({one}) => ({
 export const mockQuestionBanksRelations = relations(mockQuestionBanks, ({one, many}) => ({
 	creator: one(users, { fields: [mockQuestionBanks.createdBy], references: [users.id] }),
 	questions: many(mockQuestions),
+  mockTestAttempts: many(mockTestAttempts),
 	courseMockBanks: many(courseMockBanks),
 }));
-export const mockQuestionsRelations = relations(mockQuestions, ({one}) => ({
+export const mockQuestionsRelations = relations(mockQuestions, ({one,many}) => ({
+  attemptSnapshots: many(mockTestAttemptQuestions),
 	bank: one(mockQuestionBanks, { fields: [mockQuestions.bankId], references: [mockQuestionBanks.id] }),
 }));
 export const courseMockBanksRelations = relations(courseMockBanks, ({one}) => ({
@@ -167,4 +171,16 @@ export const couponCoursesRelations = relations(couponCourses,({one})=>({
 export const couponRedemptionsRelations = relations(couponRedemptions,({one})=>({
   coupon:one(coupons,{fields:[couponRedemptions.couponId],references:[coupons.id]}),
   order:one(enrollmentOrders,{fields:[couponRedemptions.orderId],references:[enrollmentOrders.id]}),
+}));
+
+
+export const mockTestAttemptsRelations = relations(mockTestAttempts, ({one,many}) => ({
+  student:one(users,{fields:[mockTestAttempts.userId],references:[users.id]}),
+  course:one(courses,{fields:[mockTestAttempts.courseId],references:[courses.id]}),
+  bank:one(mockQuestionBanks,{fields:[mockTestAttempts.bankId],references:[mockQuestionBanks.id]}),
+  questions:many(mockTestAttemptQuestions),
+}));
+export const mockTestAttemptQuestionsRelations = relations(mockTestAttemptQuestions, ({one}) => ({
+  attempt:one(mockTestAttempts,{fields:[mockTestAttemptQuestions.attemptId],references:[mockTestAttempts.id]}),
+  sourceQuestion:one(mockQuestions,{fields:[mockTestAttemptQuestions.sourceQuestionId],references:[mockQuestions.id]}),
 }));
