@@ -214,26 +214,6 @@ CreateCourseRequest:
       maxLength: 500
       nullable: true
 
-    thumbnailPath:
-      type: string
-      nullable: true
-      example: /courses/thumbnails/course.jpg
-
-    thumbnailFileId:
-      type: string
-      nullable: true
-      example: thumbnail-file-123
-
-    bannerPath:
-      type: string
-      nullable: true
-      example: /courses/banners/course.jpg
-
-    bannerFileId:
-      type: string
-      nullable: true
-      example: banner-file-456
-
     visibility:
       type: string
       enum:
@@ -301,14 +281,6 @@ UpdateCourseRequest:
       maxLength: 500
       nullable: true
 
-    thumbnailPath:
-      type: string
-      nullable: true
-
-    thumbnailFileId:
-      type: string
-      nullable: true
-
     visibility:
       type: string
       enum:
@@ -365,14 +337,6 @@ UpdateCourseDetailsRequest:
       nullable: true
 
     description:
-      type: string
-      nullable: true
-
-    bannerPath:
-      type: string
-      nullable: true
-
-    bannerFileId:
       type: string
       nullable: true
 

@@ -1,0 +1,65 @@
+put:
+  tags: [Admin Courses]
+  summary: Replace a course thumbnail or banner
+  description: Upload a static WebP image of at most 1,000,000 bytes. Thumbnail must be exactly 1280 × 720 px; banner must be exactly 1600 × 1000 px. A successful upload immediately saves the course image. Existing images remain unchanged on validation failure.
+  security:
+    - bearerAuth: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: kind
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [thumbnail, banner]
+  requestBody:
+    required: true
+    content:
+      image/webp:
+        schema:
+          type: string
+          format: binary
+  responses:
+    "200":
+      description: Image uploaded and saved
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  image:
+                    type: object
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+                      fileId:
+                        type: string
+                      filePath:
+                        type: string
+    "400":
+      description: Invalid image, dimensions or course ID
+    "401":
+      description: Authentication required
+    "403":
+      description: Admin permission required
+    "404":
+      description: Course not found
+    "413":
+      description: Image exceeds 1 MB
+    "415":
+      description: Unsupported media type
+    "429":
+      description: Uploads busy or rate limit exceeded
+    "502":
+      description: ImageKit upload failed

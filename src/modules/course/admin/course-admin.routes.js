@@ -1,4 +1,7 @@
-import { Router } from "express";
+import express, { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import AppError from "../../../utils/AppError.js";
+import { COURSE_IMAGE_LIMIT } from "./course-image.validation.js";
 
 import { authenticate } from "../../../middlewares/authenticate.js";
 import { requireRole } from "../../../middlewares/requireRole.js";
@@ -11,7 +14,7 @@ import {
   archiveCourse,
   listCourses,
   getCourse,
-  getCourseImageUploadAuth,
+  uploadCourseImage,
 } from "./course-admin.controller.js";
 
 import { getCourseModules, updateCourseModules } from "../modules/course-modules.controller.js";
@@ -32,7 +35,23 @@ router.use(requireRole("admin"));
 
 router.post("/", createCourse);
 
-router.get("/upload-auth", getCourseImageUploadAuth);
+// Bound both request size and concurrent decoding/upload work.
+let activeUploads = 0;
+function uploadSlot(req, res, next) {
+  if (activeUploads >= 2) throw new AppError("Image uploads busy. Please retry.", 429);
+  activeUploads++;
+  let released = false;
+  const release = () => { if (!released) { released = true; activeUploads--; } };
+  res.once("finish", release);
+  res.once("close", release);
+  next();
+}
+router.put("/:id/images/:kind",
+  rateLimit({ windowMs: 60000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: req => req.user.id }),
+  uploadSlot,
+  express.raw({ type: "image/webp", limit: COURSE_IMAGE_LIMIT, inflate: false }),
+  uploadCourseImage,
+);
 
 router.get("/", listCourses);
 

@@ -2,19 +2,13 @@ import { z } from "zod";
 
 import AppError from "../../../utils/AppError.js";
 
-const imageUrlSchema = z
-  .string()
-  .trim()
-  .max(2048)
-  .url("Invalid image URL")
-  .refine(
-    (value) => value.startsWith("https://"),
-    {
-      message: "Image URL must use HTTPS",
-    },
-  )
-  .nullable()
-  .optional();
+// Only the validated binary upload endpoint may modify image metadata.
+const imageFields = ["thumbnailPath", "thumbnailFileId", "thumbnailUrl", "bannerPath", "bannerFileId", "bannerUrl"];
+function rejectImageMetadata(input) {
+  if (input && imageFields.some(field => Object.hasOwn(input, field))) {
+    throw new AppError("Use the course image upload endpoint to change images.", 400);
+  }
+}
 const createCourseSchema = z
   .object({
     title: z
@@ -24,28 +18,6 @@ const createCourseSchema = z
       .max(180),
 
     shortDescription: z.string().trim().max(500).optional().nullable(),
-
-    thumbnailPath: z
-      .string()
-      .trim()
-      .startsWith("/courses/thumbnails/")
-      .optional()
-      .nullable(),
-
-    thumbnailFileId: z.string().trim().min(1).optional().nullable(),
-
-    thumbnailUrl: imageUrlSchema,
-
-    bannerPath: z
-      .string()
-      .trim()
-      .startsWith("/courses/banners/")
-      .optional()
-      .nullable(),
-
-    bannerFileId: z.string().trim().min(1).optional().nullable(),
-
-    bannerUrl: imageUrlSchema,
 
     visibility: z.enum(["public", "unlisted"]).default("public"),
 
@@ -76,8 +48,7 @@ const createCourseSchema = z
       .optional()
       .nullable(),
 
-      thumbnailUrl: imageUrlSchema,
-  })
+    })
   .superRefine((data, ctx) => {
     /*
      * FREE COURSE
@@ -190,25 +161,6 @@ const createCourseSchema = z
       }
     }
 
-    if (Boolean(data.thumbnailPath) !== Boolean(data.thumbnailFileId)) {
-      ctx.addIssue({
-        code: "custom",
-
-        path: ["thumbnailPath"],
-
-        message: "thumbnailPath and thumbnailFileId must be provided together",
-      });
-    }
-
-    if (Boolean(data.bannerPath) !== Boolean(data.bannerFileId)) {
-      ctx.addIssue({
-        code: "custom",
-
-        path: ["bannerPath"],
-
-        message: "bannerPath and bannerFileId must be provided together",
-      });
-    }
   });
 
 const detailArraySchema = z.array(z.string().trim().min(1).max(250)).max(50);
@@ -218,15 +170,6 @@ const updateCourseDetailsSchema = z
     subtitle: z.string().trim().max(255).nullable().optional(),
 
     description: z.string().trim().max(20000).nullable().optional(),
-
-    bannerPath: z
-      .string()
-      .trim()
-      .startsWith("/courses/banners/")
-      .nullable()
-      .optional(),
-
-    bannerFileId: z.string().trim().min(1).nullable().optional(),
 
     category: z.string().trim().max(100).nullable().optional(),
 
@@ -248,7 +191,6 @@ const updateCourseDetailsSchema = z
 
     whatsappContact: z.string().trim().max(20).nullable().optional(),
 
-    bannerUrl: imageUrlSchema,
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
@@ -259,15 +201,6 @@ const updateCourseSchema = z
     title: z.string().trim().min(3).max(180).optional(),
 
     shortDescription: z.string().trim().max(500).nullable().optional(),
-
-    thumbnailPath: z
-      .string()
-      .trim()
-      .startsWith("/courses/thumbnails/")
-      .nullable()
-      .optional(),
-
-    thumbnailFileId: z.string().trim().min(1).nullable().optional(),
 
     visibility: z.enum(["public", "unlisted"]).optional(),
 
@@ -298,13 +231,13 @@ const updateCourseSchema = z
       .nullable()
       .optional(),
 
-      thumbnailUrl: imageUrlSchema,
-  })
+    })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
   });
 
 export const parseUpdateCourseInput = (input) => {
+  rejectImageMetadata(input);
   const result = updateCourseSchema.safeParse(input);
 
   if (!result.success) {
@@ -325,6 +258,7 @@ export const parseUpdateCourseInput = (input) => {
 const courseIdSchema = z.string().uuid("Invalid course ID");
 
 export const parseCreateCourseInput = (input) => {
+  rejectImageMetadata(input);
   const result = createCourseSchema.safeParse(input);
 
   if (!result.success) {
@@ -355,6 +289,7 @@ export const parseCourseId = (courseId) => {
 };
 
 export const parseUpdateCourseDetailsInput = (input) => {
+  rejectImageMetadata(input);
   const result = updateCourseDetailsSchema.safeParse(input);
 
   if (!result.success) {
