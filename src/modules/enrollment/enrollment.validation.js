@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {couponCode} from "../coupons/coupon.validation.js";
 export {parse,parseId} from "../resources/resource.validation.js";
 const uuid=z.string().uuid().transform(v=>v.toLowerCase());
 const effectiveStatus=z.enum(["pending","active","expired","revoked"]);
@@ -17,6 +18,8 @@ export const manualCreate=z.strictObject({
   negotiationReason:z.string().trim().min(1).max(1000).optional(),
   activateAccess:z.boolean(),
   installments:installmentPlan.optional(),
+  couponCode:couponCode.optional(),
+  allowCouponStack:z.boolean().optional(),
 });
 export const emptyBody=z.strictObject({});
 export const revokeInput=z.strictObject({reason:z.string().trim().min(1).max(1000)});

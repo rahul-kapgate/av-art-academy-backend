@@ -1,0 +1,134 @@
+{
+  "post": {
+    "tags": [
+      "Coupon Management"
+    ],
+    "summary": "Preview coupon for manual enrollment",
+    "description": "Does not reserve or consume usage. Negotiated price and coupon require explicit allowCouponStack approval.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "courseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "listPricePaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as a decimal string"
+                    },
+                    "saleDiscountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as a decimal string"
+                    },
+                    "manualDiscountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as a decimal string"
+                    },
+                    "couponDiscountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as a decimal string"
+                    },
+                    "finalAmountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as a decimal string"
+                    },
+                    "couponCodeSnapshot": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                      "example": "ART10"
+                    },
+                    "estimated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or ineligible coupon"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "429": {
+        "description": "Too many validation attempts"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "courseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "couponCode": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                "example": "ART10"
+              },
+              "agreedPricePaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as a decimal string"
+              },
+              "negotiationReason": {
+                "type": "string"
+              },
+              "allowCouponStack": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "userId",
+              "courseId",
+              "couponCode"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

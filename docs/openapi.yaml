@@ -42,6 +42,9 @@ tags:
   - name: Question Bank
     description: Admin-only shared mock question banks and course assignments
 
+  - name: Coupon Management
+    description: Discount coupons, eligibility and usage history
+
   - name: Payment Management
     description: Installment schedules and offline payment receipts
 
@@ -309,6 +312,24 @@ paths:
 
   /api/v1/admin/payments:
     $ref: './paths/payments/payments.yaml'
+
+  /api/v1/admin/coupons:
+    $ref: './paths/coupons/list.yaml'
+
+  /api/v1/admin/coupons/validate:
+    $ref: './paths/coupons/admin-preview.yaml'
+
+  /api/v1/admin/coupons/{id}:
+    $ref: './paths/coupons/one.yaml'
+
+  /api/v1/admin/coupons/{id}/status:
+    $ref: './paths/coupons/status.yaml'
+
+  /api/v1/admin/coupons/{id}/redemptions:
+    $ref: './paths/coupons/history.yaml'
+
+  /api/v1/courses/{courseId}/coupon/validate:
+    $ref: './paths/coupons/student-preview.yaml'
 
 components:
   securitySchemes:

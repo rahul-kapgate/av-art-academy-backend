@@ -3,6 +3,7 @@ import {env} from "../../config/env.js";
 import AppError from "../../utils/AppError.js";
 import {quoteEnrollment,accessWindow,enrollmentAccessStatus,summarizePayments,validateInstallmentPlan,summarizeInstallment} from "./enrollment.pricing.js";
 import * as repo from "./enrollment.repository.js";
+import {eligibleCoupon,redeemConfirmed} from "../coupons/coupon.service.js";
 
 const missing=message=>new AppError(message,404),conflict=message=>new AppError(message,409);
 const money=value=>typeof value==="bigint"?value.toString():value;
@@ -10,7 +11,7 @@ function serializeOrder(order,rows,student,plan,now){
   const {status:paymentStatus,...summary}=summarizePayments(order.finalAmountPaise,rows);
   const {id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt}=order;
   const installments=plan.map(i=>Object.fromEntries(Object.entries({...i,...summarizeInstallment(i,rows,now)}).map(([key,value])=>[key,money(value)])));
-  return Object.fromEntries(Object.entries({id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt,...summary,paymentStatus,installments,...(!student?{environment:order.environment,negotiationReason:order.negotiationReason,createdBy:order.createdBy}:{})}).map(([key,value])=>[key,money(value)]));
+  return Object.fromEntries(Object.entries({id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt,...summary,paymentStatus,installments,...(!student?{environment:order.environment,couponStackOverride:order.couponStackOverride,negotiationReason:order.negotiationReason,createdBy:order.createdBy}:{})}).map(([key,value])=>[key,money(value)]));
 }
 async function enrich(client,rows,now,student=false){
   const orders=await repo.listOrders(client,rows.map(r=>r.enrollment.id));
@@ -49,13 +50,14 @@ async function requireCourse(client,id,publicOnly=false){
   return course;
 }
 function environment(){return env.nodeEnv==="production"?"live":"test";}
-async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,plan=[]}){
+async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,plan=[],coupon=null}){
   const now=new Date();
   // Reject past fixed-date enrollments even if activation is postponed.
   const window=accessWindow(course,now);
   const row=await repo.createEnrollment(tx,{userId,courseId:course.id,source:quote.source,status:activateAccess?"active":"pending",enrolledBy:actorId??null,enrolledAt:now,
     ...(activateAccess?window:{startsAt:null,expiresAt:null})});
   const order=await repo.createOrder(tx,{...quote,enrollmentId:row.id,environment:environment(),status:"confirmed",confirmedAt:now,createdBy:actorId??null});
+  if(coupon)await redeemConfirmed(tx,coupon.id,order.id,now);
   if(plan.length)await repo.createInstallments(tx,plan.map(i=>({...i,orderId:order.id})));
   return row;
 }
@@ -79,9 +81,11 @@ export async function manualEnroll(input,adminId){
     await requireStudent(tx,input.userId);
     const course=await requireCourse(tx,input.courseId);
     if(await repo.findByPair(tx,input.userId,input.courseId,true))throw conflict("Student already has an enrollment for this course.");
-    const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason,collectionMode:input.installments?"installments":"full"});
+    if(input.allowCouponStack&&!input.couponCode)throw new AppError("Coupon code is required for stack approval.",400);
+    const coupon=input.couponCode?await eligibleCoupon(tx,{code:input.couponCode,userId:input.userId,courseId:input.courseId}):null;
+    const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason,coupon,allowCouponStack:input.allowCouponStack,collectionMode:input.installments?"installments":"full",now:new Date()});
     const plan=input.installments?validateInstallmentPlan(quote.finalAmountPaise,input.installments):[];
-    const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId,plan});
+    const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId,plan,coupon});
     return detail(tx,row.id);
   });
 }

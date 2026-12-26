@@ -1,4 +1,4 @@
-# Enrollment APIs — Phases 2–3
+# Enrollment APIs — Phases 2–4
 
 Requires migration `0010_enrollment_foundation.sql` from Phase 1. Phase 3 additionally requires migration `0011_offline_payment_reference.sql`.
 No new npm dependencies or environment variables. Swagger documents
@@ -20,7 +20,7 @@ transaction. It does NOT create any payment receipt. Example:
 Prices are decimal strings in paise. If omitted, the agreed price is the current
 effective catalog price. Zero is allowed for complimentary manual access. A
 reduction requires a reason. An optional installment schedule is supported (see installment-payments.md).
-Coupon support comes later. The explicit activateAccess boolean lets the admin grant
+Optional couponCode plus explicit allowCouponStack (if negotiated) is supported; see coupon-management.md. The explicit activateAccess boolean lets the admin grant
 access or leave it pending. A pending entitlement starts at activation using the
 course's access rules at that time. No automatic renewal is included.
 
@@ -50,4 +50,4 @@ NODE_ENV=production, test otherwise; use separate databases for production
 and test. Offline receipts are supported in Phase 3; no gateway integration yet.
 No authorization is attached to content delivery endpoints yet; restricted
 resources retain their existing fail-closed behavior.
-Next: coupon, Razorpay, UI and learning-access integration.
+Next: Razorpay, UI and learning-access integration.

@@ -36,7 +36,7 @@ export function normalizeCouponCode(code) {
   return value;
 }
 
-// Arithmetic only. The later coupon service must verify course scope and reserve usage
+// Arithmetic only. The coupon service must verify course scope and commit usage
 // atomically before creating the order. Do not expose this as an authorization check.
 export function calculateCouponDiscount(subtotal,coupon) {
   const base=paise(subtotal,"Coupon subtotal");

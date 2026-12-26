@@ -10,7 +10,10 @@ import {authenticate} from "../../../middlewares/authenticate.js";
 import {requireRole} from "../../../middlewares/requireRole.js";
 import {free} from "../../enrollment/enrollment.controller.js";
 
+import {studentCouponHandlers} from "../../coupons/coupon.routes.js";
+
 const router = Router();
+router.post("/:courseId/coupon/validate",...studentCouponHandlers);
 router.post("/:courseId/enroll",authenticate,requireRole("user"),free);
 
 /**
