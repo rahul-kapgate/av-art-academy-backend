@@ -1,4 +1,4 @@
-import { pgTable, index, foreignKey, check, uuid, varchar, text, timestamp, integer, unique, uniqueIndex, inet, boolean, bigint, char, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, check, uuid, varchar, text, timestamp, integer, unique, uniqueIndex, inet, boolean, bigint, char, jsonb, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -506,4 +506,197 @@ export const courseVideoSections = pgTable("course_video_sections", {
   index("idx_course_video_sections_order").on(t.courseId,t.displayOrder),
   index("idx_course_video_sections_section").on(t.sectionId),
   check("course_video_sections_order_check",sql`display_order > 0`),
+]).enableRLS();
+
+// Enrollment is an entitlement, not a payment record. Expiry is derived from dates.
+export const courseEnrollments = pgTable("course_enrollments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  source: varchar({length:20}).notNull(),
+  status: varchar({length:20}).default("pending").notNull(),
+  enrolledAt: timestamp("enrolled_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  startsAt: timestamp("starts_at",{withTimezone:true,mode:"date"}),
+  expiresAt: timestamp("expires_at",{withTimezone:true,mode:"date"}),
+  enrolledBy: uuid("enrolled_by"),
+  revokedAt: timestamp("revoked_at",{withTimezone:true,mode:"date"}),
+  revokedBy: uuid("revoked_by"),
+  revocationReason: text("revocation_reason"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_enrollment_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_enrollment_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.enrolledBy],foreignColumns:[users.id],name:"fk_enrollment_creator"}).onDelete("set null"),
+  foreignKey({columns:[t.revokedBy],foreignColumns:[users.id],name:"fk_enrollment_revoker"}).onDelete("set null"),
+  unique("enrollment_user_course_unique").on(t.userId,t.courseId),
+  index("idx_enrollment_course_status").on(t.courseId,t.status),
+  index("idx_enrollment_expiry").on(t.expiresAt),
+  check("enrollment_source_check",sql`source IN ('free','manual','purchase')`),
+  check("enrollment_status_check",sql`status IN ('pending','active','revoked')`),
+  check("enrollment_access_check",sql`(status <> 'active' OR starts_at IS NOT NULL) AND (expires_at IS NULL OR (starts_at IS NOT NULL AND expires_at > starts_at))`),
+  check("enrollment_revocation_check",sql`(status = 'revoked' AND revoked_at IS NOT NULL AND revocation_reason IS NOT NULL AND length(trim(revocation_reason)) > 0) OR (status <> 'revoked' AND revoked_at IS NULL AND revoked_by IS NULL AND revocation_reason IS NULL)`),
+]).enableRLS();
+
+// Immutable price snapshot once confirmed. Existing course prices remain in rupees;
+// new enrollment/payment amounts use integer paise (bigint).
+export const enrollmentOrders = pgTable("enrollment_orders", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  enrollmentId: uuid("enrollment_id").notNull(),
+  source: varchar({length:20}).notNull(),
+  collectionMode: varchar("collection_mode",{length:20}).notNull(),
+  environment: varchar({length:10}).notNull(),
+  status: varchar({length:20}).default("pending").notNull(),
+  currency: char({length:3}).default("INR").notNull(),
+  listPricePaise: bigint("list_price_paise",{mode:"bigint"}).notNull(),
+  saleDiscountPaise: bigint("sale_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  manualDiscountPaise: bigint("manual_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  couponDiscountPaise: bigint("coupon_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  finalAmountPaise: bigint("final_amount_paise",{mode:"bigint"}).notNull(),
+  couponCodeSnapshot: varchar("coupon_code_snapshot",{length:50}),
+  couponStackOverride: boolean("coupon_stack_override").default(false).notNull(),
+  negotiationReason: text("negotiation_reason"),
+  createdBy: uuid("created_by"),
+  confirmedAt: timestamp("confirmed_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.enrollmentId],foreignColumns:[courseEnrollments.id],name:"fk_enrollment_order_enrollment"}).onDelete("restrict"),
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_enrollment_order_creator"}).onDelete("set null"),
+  unique("enrollment_order_environment_unique").on(t.id,t.environment),
+  uniqueIndex("enrollment_order_one_pending").on(t.enrollmentId).where(sql`status = 'pending'`),
+  index("idx_enrollment_orders_enrollment").on(t.enrollmentId,t.createdAt),
+  check("enrollment_order_state_check",sql`status IN ('pending','confirmed','cancelled') AND environment IN ('test','live') AND currency = 'INR' AND ((status = 'confirmed') = (confirmed_at IS NOT NULL))`),
+  check("enrollment_order_amount_check",sql`list_price_paise BETWEEN 0 AND 9000000000000 AND sale_discount_paise BETWEEN 0 AND list_price_paise AND manual_discount_paise BETWEEN 0 AND list_price_paise-sale_discount_paise AND coupon_discount_paise BETWEEN 0 AND list_price_paise-sale_discount_paise-manual_discount_paise AND final_amount_paise = list_price_paise-sale_discount_paise-manual_discount_paise-coupon_discount_paise`),
+  check("enrollment_order_source_check",sql`(source = 'free' AND collection_mode = 'free' AND list_price_paise = 0) OR (source = 'manual' AND ((collection_mode = 'free' AND final_amount_paise = 0) OR (collection_mode IN ('full','installments') AND final_amount_paise > 0))) OR (source = 'purchase' AND list_price_paise > 0 AND ((collection_mode = 'full' AND final_amount_paise > 0) OR (collection_mode = 'free' AND final_amount_paise = 0)))`),
+  check("enrollment_order_manual_check",sql`(manual_discount_paise = 0 OR (source = 'manual' AND negotiation_reason IS NOT NULL AND length(trim(negotiation_reason)) > 0)) AND (NOT coupon_stack_override OR (source = 'manual' AND manual_discount_paise > 0 AND coupon_discount_paise > 0)) AND (manual_discount_paise = 0 OR coupon_discount_paise = 0 OR coupon_stack_override)`),
+  check("enrollment_order_coupon_check",sql`(coupon_discount_paise > 0 AND coupon_code_snapshot IS NOT NULL AND length(trim(coupon_code_snapshot)) > 0) OR (coupon_discount_paise = 0 AND coupon_code_snapshot IS NULL)`),
+]).enableRLS();
+
+// Calendar due dates are interpreted in Asia/Kolkata, inclusive of the due day.
+export const installments = pgTable("installments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  orderId: uuid("order_id").notNull(),
+  installmentNumber: integer("installment_number").notNull(),
+  amountPaise: bigint("amount_paise",{mode:"bigint"}).notNull(),
+  dueDate: date("due_date",{mode:"string"}).notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.orderId],foreignColumns:[enrollmentOrders.id],name:"fk_installment_order"}).onDelete("restrict"),
+  unique("installment_order_number_unique").on(t.orderId,t.installmentNumber),
+  unique("installment_id_order_unique").on(t.id,t.orderId),
+  index("idx_installment_due").on(t.dueDate),
+  check("installment_amount_check",sql`installment_number > 0 AND amount_paise BETWEEN 1 AND 9000000000000`),
+]).enableRLS();
+
+// One collection intent/receipt per row; refunds are separate linked ledger entries.
+// No card details, UPI credentials or raw webhook payloads are retained.
+export const payments = pgTable("payments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  orderId: uuid("order_id").notNull(),
+  installmentId: uuid("installment_id"),
+  originalPaymentId: uuid("original_payment_id"),
+  environment: varchar({length:10}).notNull(),
+  transactionType: varchar("transaction_type",{length:20}).default("collection").notNull(),
+  provider: varchar({length:20}).notNull(),
+  method: varchar({length:20}),
+  status: varchar({length:20}).default("pending").notNull(),
+  amountPaise: bigint("amount_paise",{mode:"bigint"}).notNull(),
+  currency: char({length:3}).default("INR").notNull(),
+  gatewayOrderId: varchar("gateway_order_id",{length:100}),
+  gatewayPaymentId: varchar("gateway_payment_id",{length:100}),
+  gatewayRefundId: varchar("gateway_refund_id",{length:100}),
+  offlineReference: varchar("offline_reference",{length:180}),
+  recordedBy: uuid("recorded_by"),
+  settledAt: timestamp("settled_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.orderId,t.environment],foreignColumns:[enrollmentOrders.id,enrollmentOrders.environment],name:"fk_payment_order_environment"}).onDelete("restrict"),
+  foreignKey({columns:[t.installmentId,t.orderId],foreignColumns:[installments.id,installments.orderId],name:"fk_payment_installment_order"}).onDelete("restrict"),
+  foreignKey({columns:[t.originalPaymentId,t.orderId],foreignColumns:[t.id,t.orderId],name:"fk_refund_original_payment"}).onDelete("restrict"),
+  foreignKey({columns:[t.recordedBy],foreignColumns:[users.id],name:"fk_payment_recorder"}).onDelete("set null"),
+  unique("payment_id_order_unique").on(t.id,t.orderId),
+  uniqueIndex("payment_gateway_order_unique").on(t.environment,t.gatewayOrderId).where(sql`transaction_type = 'collection' AND gateway_order_id IS NOT NULL`),
+  uniqueIndex("payment_gateway_payment_unique").on(t.environment,t.gatewayPaymentId).where(sql`transaction_type = 'collection' AND gateway_payment_id IS NOT NULL`),
+  uniqueIndex("payment_gateway_refund_unique").on(t.environment,t.gatewayRefundId).where(sql`gateway_refund_id IS NOT NULL`),
+  index("idx_payment_order_status").on(t.orderId,t.status),
+  index("idx_payment_installment").on(t.installmentId),
+  index("idx_payment_original").on(t.originalPaymentId),
+  check("payment_base_check",sql`environment IN ('test','live') AND status IN ('pending','succeeded','failed','cancelled') AND currency = 'INR' AND amount_paise BETWEEN 1 AND 9000000000000 AND ((status = 'succeeded') = (settled_at IS NOT NULL))`),
+  check("payment_kind_check",sql`(transaction_type = 'collection' AND original_payment_id IS NULL AND gateway_refund_id IS NULL) OR (transaction_type = 'refund' AND original_payment_id IS NOT NULL AND original_payment_id <> id AND gateway_order_id IS NULL)`),
+  check("payment_provider_check",sql`(provider = 'offline' AND method IS NOT NULL AND method IN ('cash','upi','bank_transfer','other') AND gateway_order_id IS NULL AND gateway_payment_id IS NULL AND gateway_refund_id IS NULL AND (status <> 'succeeded' OR method NOT IN ('upi','bank_transfer') OR (offline_reference IS NOT NULL AND length(trim(offline_reference)) > 0))) OR (provider = 'razorpay' AND offline_reference IS NULL AND (status <> 'succeeded' OR (transaction_type = 'collection' AND gateway_order_id IS NOT NULL AND gateway_payment_id IS NOT NULL) OR (transaction_type = 'refund' AND gateway_payment_id IS NOT NULL AND gateway_refund_id IS NOT NULL)))`),
+]).enableRLS();
+
+export const coupons = pgTable("coupons", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  code: varchar({length:50}).notNull(),
+  description: text(),
+  discountType: varchar("discount_type",{length:20}).notNull(),
+  percentageBps: integer("percentage_bps"),
+  fixedDiscountPaise: bigint("fixed_discount_paise",{mode:"bigint"}),
+  maxDiscountPaise: bigint("max_discount_paise",{mode:"bigint"}),
+  minPurchasePaise: bigint("min_purchase_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  scope: varchar({length:20}).default("all_courses").notNull(),
+  totalUsageLimit: integer("total_usage_limit"),
+  perUserLimit: integer("per_user_limit").default(1).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  validFrom: timestamp("valid_from",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  validUntil: timestamp("valid_until",{withTimezone:true,mode:"date"}),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_coupon_creator"}).onDelete("set null"),
+  unique("coupon_code_unique").on(t.code),
+  check("coupon_code_check",sql`code ~ '^[A-Z0-9][A-Z0-9_-]{0,49}$'`),
+  check("coupon_discount_check",sql`(discount_type = 'percentage' AND percentage_bps IS NOT NULL AND percentage_bps BETWEEN 1 AND 10000 AND fixed_discount_paise IS NULL AND (max_discount_paise IS NULL OR max_discount_paise BETWEEN 1 AND 9000000000000)) OR (discount_type = 'fixed' AND fixed_discount_paise IS NOT NULL AND fixed_discount_paise BETWEEN 1 AND 9000000000000 AND percentage_bps IS NULL AND max_discount_paise IS NULL)`),
+  check("coupon_rules_check",sql`scope IN ('all_courses','selected_courses') AND min_purchase_paise BETWEEN 0 AND 9000000000000 AND per_user_limit > 0 AND (total_usage_limit IS NULL OR total_usage_limit > 0) AND (valid_until IS NULL OR valid_until > valid_from)`),
+]).enableRLS();
+
+// Explicit mapping maintains referential integrity for selected-course coupons.
+export const couponCourses = pgTable("coupon_courses", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  couponId: uuid("coupon_id").notNull(),
+  courseId: uuid("course_id").notNull(),
+}, t=>[
+  foreignKey({columns:[t.couponId],foreignColumns:[coupons.id],name:"fk_coupon_course_coupon"}).onDelete("cascade"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_coupon_course_course"}).onDelete("cascade"),
+  unique("coupon_course_unique").on(t.couponId,t.courseId),
+  index("idx_coupon_course_course").on(t.courseId),
+]).enableRLS();
+
+export const couponRedemptions = pgTable("coupon_redemptions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  couponId: uuid("coupon_id").notNull(),
+  orderId: uuid("order_id").notNull(),
+  status: varchar({length:20}).default("reserved").notNull(),
+  reservedUntil: timestamp("reserved_until",{withTimezone:true,mode:"date"}).notNull(),
+  redeemedAt: timestamp("redeemed_at",{withTimezone:true,mode:"date"}),
+  releasedAt: timestamp("released_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.couponId],foreignColumns:[coupons.id],name:"fk_redemption_coupon"}).onDelete("restrict"),
+  foreignKey({columns:[t.orderId],foreignColumns:[enrollmentOrders.id],name:"fk_redemption_order"}).onDelete("restrict"),
+  unique("redemption_order_unique").on(t.orderId),
+  index("idx_redemption_usage").on(t.couponId,t.status,t.reservedUntil),
+  check("redemption_state_check",sql`reserved_until > created_at AND ((status = 'reserved' AND redeemed_at IS NULL AND released_at IS NULL) OR (status = 'redeemed' AND redeemed_at IS NOT NULL AND released_at IS NULL) OR (status = 'released' AND redeemed_at IS NULL AND released_at IS NOT NULL))`),
+]).enableRLS();
+
+export const paymentWebhookEvents = pgTable("payment_webhook_events", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  provider: varchar({length:20}).default("razorpay").notNull(),
+  environment: varchar({length:10}).notNull(),
+  eventId: varchar("event_id",{length:180}).notNull(),
+  eventType: varchar("event_type",{length:100}).notNull(),
+  payloadHash: char("payload_hash",{length:64}).notNull(),
+  status: varchar({length:20}).default("received").notNull(),
+  attempts: integer().default(0).notNull(),
+  receivedAt: timestamp("received_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  processedAt: timestamp("processed_at",{withTimezone:true,mode:"date"}),
+}, t=>[
+  unique("webhook_event_unique").on(t.provider,t.environment,t.eventId),
+  index("idx_webhook_event_state").on(t.status,t.receivedAt),
+  check("webhook_event_check",sql`provider = 'razorpay' AND environment IN ('test','live') AND status IN ('received','processed','failed') AND attempts >= 0 AND payload_hash ~ '^[a-f0-9]{64}$' AND ((status = 'processed') = (processed_at IS NOT NULL))`),
 ]).enableRLS();

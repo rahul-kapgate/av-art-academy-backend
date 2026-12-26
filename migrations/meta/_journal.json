@@ -71,6 +71,13 @@
       "when": 1798223636339,
       "tag": "0009_video_management",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798261712611,
+      "tag": "0010_enrollment_foundation",
+      "breakpoints": true
     }
   ]
 }
