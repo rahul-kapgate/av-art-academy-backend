@@ -1,6 +1,6 @@
 import {and,asc,count,desc,eq,ilike,inArray,or,sql} from "drizzle-orm";
 import {db} from "../../config/database.js";
-import {courses,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments} from "../../db/schema.js";
+import {courses,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments,installments} from "../../db/schema.js";
 
 const courseSummary={id:courses.id,title:courses.title,slug:courses.slug,status:courses.status,thumbnailUrl:courses.thumbnailUrl,isFree:courses.isFree};
 const studentSummary={id:users.id,name:users.name,email:users.email,accountStatus:users.accountStatus};
@@ -49,7 +49,7 @@ export async function listOrders(client,ids){
 }
 export async function listSettledPayments(client,ids){
   if(!ids.length)return [];
-  return client.select({orderId:payments.orderId,amountPaise:payments.amountPaise,status:payments.status,transactionType:payments.transactionType}).from(payments).where(and(inArray(payments.orderId,ids),eq(payments.status,"succeeded")));
+  return client.select({orderId:payments.orderId,installmentId:payments.installmentId,amountPaise:payments.amountPaise,status:payments.status,transactionType:payments.transactionType}).from(payments).where(and(inArray(payments.orderId,ids),eq(payments.status,"succeeded")));
 }
 export async function findStudents({page,limit,search}){
   const where=and(eq(roles.slug,"user"),eq(users.accountStatus,"active"),search?or(ilike(users.name,`%${search}%`),ilike(users.email,`%${search}%`)):undefined);
@@ -57,3 +57,9 @@ export async function findStudents({page,limit,search}){
   const students=await db.select(studentSummary).from(users).innerJoin(roles,eq(roles.id,users.roleId)).where(where).orderBy(asc(users.name),asc(users.id)).limit(limit).offset((page-1)*limit);
   return {students,pagination:{page,limit,total:total.total,totalPages:Math.ceil(total.total/limit)}};
 }
+
+export async function listInstallments(client,ids){
+  if(!ids.length)return [];
+  return client.select().from(installments).where(inArray(installments.orderId,ids)).orderBy(asc(installments.installmentNumber));
+}
+export const createInstallments=(tx,rows)=>tx.insert(installments).values(rows).returning();

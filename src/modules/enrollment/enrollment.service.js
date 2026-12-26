@@ -1,21 +1,23 @@
 import {db} from "../../config/database.js";
 import {env} from "../../config/env.js";
 import AppError from "../../utils/AppError.js";
-import {quoteEnrollment,accessWindow,enrollmentAccessStatus,summarizePayments} from "./enrollment.pricing.js";
+import {quoteEnrollment,accessWindow,enrollmentAccessStatus,summarizePayments,validateInstallmentPlan,summarizeInstallment} from "./enrollment.pricing.js";
 import * as repo from "./enrollment.repository.js";
 
 const missing=message=>new AppError(message,404),conflict=message=>new AppError(message,409);
 const money=value=>typeof value==="bigint"?value.toString():value;
-function serializeOrder(order,rows,student){
+function serializeOrder(order,rows,student,plan,now){
   const {status:paymentStatus,...summary}=summarizePayments(order.finalAmountPaise,rows);
   const {id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt}=order;
-  return Object.fromEntries(Object.entries({id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt,...summary,paymentStatus,...(!student?{environment:order.environment,negotiationReason:order.negotiationReason,createdBy:order.createdBy}:{})}).map(([key,value])=>[key,money(value)]));
+  const installments=plan.map(i=>Object.fromEntries(Object.entries({...i,...summarizeInstallment(i,rows,now)}).map(([key,value])=>[key,money(value)])));
+  return Object.fromEntries(Object.entries({id,source,status,collectionMode,currency,listPricePaise,saleDiscountPaise,manualDiscountPaise,couponDiscountPaise,finalAmountPaise,couponCodeSnapshot,confirmedAt,createdAt,...summary,paymentStatus,installments,...(!student?{environment:order.environment,negotiationReason:order.negotiationReason,createdBy:order.createdBy}:{})}).map(([key,value])=>[key,money(value)]));
 }
 async function enrich(client,rows,now,student=false){
   const orders=await repo.listOrders(client,rows.map(r=>r.enrollment.id));
   const payments=await repo.listSettledPayments(client,orders.map(o=>o.id));
+  const plans=await repo.listInstallments(client,orders.map(o=>o.id));
   return rows.map(({enrollment,course,student:studentData})=>{
-    const related=orders.filter(o=>o.enrollmentId===enrollment.id).map(o=>serializeOrder(o,payments.filter(p=>p.orderId===o.id),student));
+    const related=orders.filter(o=>o.enrollmentId===enrollment.id).map(o=>serializeOrder(o,payments.filter(p=>p.orderId===o.id),student,plans.filter(i=>i.orderId===o.id),now));
     const {enrolledBy,revokedBy,revocationReason,...safe}=enrollment;
     return {...safe,accessStatus:enrollmentAccessStatus(enrollment,now),course,...(!student?{student:studentData,enrolledBy,revokedBy,revocationReason}:{}),orders:related};
   });
@@ -47,13 +49,14 @@ async function requireCourse(client,id,publicOnly=false){
   return course;
 }
 function environment(){return env.nodeEnv==="production"?"live":"test";}
-async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId}){
+async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,plan=[]}){
   const now=new Date();
   // Reject past fixed-date enrollments even if activation is postponed.
   const window=accessWindow(course,now);
   const row=await repo.createEnrollment(tx,{userId,courseId:course.id,source:quote.source,status:activateAccess?"active":"pending",enrolledBy:actorId??null,enrolledAt:now,
     ...(activateAccess?window:{startsAt:null,expiresAt:null})});
-  await repo.createOrder(tx,{...quote,enrollmentId:row.id,environment:environment(),status:"confirmed",confirmedAt:now,createdBy:actorId??null});
+  const order=await repo.createOrder(tx,{...quote,enrollmentId:row.id,environment:environment(),status:"confirmed",confirmedAt:now,createdBy:actorId??null});
+  if(plan.length)await repo.createInstallments(tx,plan.map(i=>({...i,orderId:order.id})));
   return row;
 }
 export async function freeEnroll(userId,courseId){
@@ -76,8 +79,9 @@ export async function manualEnroll(input,adminId){
     await requireStudent(tx,input.userId);
     const course=await requireCourse(tx,input.courseId);
     if(await repo.findByPair(tx,input.userId,input.courseId,true))throw conflict("Student already has an enrollment for this course.");
-    const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason});
-    const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId});
+    const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason,collectionMode:input.installments?"installments":"full"});
+    const plan=input.installments?validateInstallmentPlan(quote.finalAmountPaise,input.installments):[];
+    const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId,plan});
     return detail(tx,row.id);
   });
 }

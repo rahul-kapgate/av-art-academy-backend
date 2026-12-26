@@ -16,7 +16,12 @@ import videoRoutes from "../modules/video/video.routes.js";
 
 import {adminEnrollmentRoutes} from "../modules/enrollment/enrollment.routes.js";
 
+import {orderRoutes,installmentRoutes,paymentRoutes} from "../modules/payments/payment.routes.js";
+
 const router = Router();
+router.use("/enrollment-orders",orderRoutes);
+router.use("/installments",installmentRoutes);
+router.use("/payments",paymentRoutes);
 router.use("/enrollments",adminEnrollmentRoutes);
 router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);

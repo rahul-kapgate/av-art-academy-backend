@@ -1,0 +1,17 @@
+import {Router} from "express";
+import {authenticate} from "../../middlewares/authenticate.js";
+import {requireRole} from "../../middlewares/requireRole.js";
+import * as v from "./payment.validation.js";
+import * as s from "./payment.service.js";
+const ok=(res,data,status=200)=>res.set("Cache-Control","no-store").status(status).json({success:true,data});
+const id=req=>v.parseId(req.params.orderId);
+const admin=()=>Router().use(authenticate,requireRole("admin"));
+export const orderRoutes=admin();
+orderRoutes.get("/:orderId",async(req,res)=>ok(res,await s.getOrder(id(req))));
+orderRoutes.post("/:orderId/installments",async(req,res)=>ok(res,await s.addPlan(id(req),v.parse(v.planInput,req.body).installments),201));
+orderRoutes.patch("/:orderId/installments/:installmentId/due-date",async(req,res)=>ok(res,await s.reschedule(id(req),v.parseId(req.params.installmentId),v.parse(v.dueInput,req.body).dueDate)));
+orderRoutes.post("/:orderId/payments",async(req,res)=>{const result=await s.recordPayment(id(req),v.parse(v.paymentInput,req.body),req.user.id);return ok(res,result,result.created?201:200);});
+export const installmentRoutes=admin();
+installmentRoutes.get("/",async(req,res)=>ok(res,await s.listInstallments(v.parse(v.installmentQuery,req.query))));
+export const paymentRoutes=admin();
+paymentRoutes.get("/",async(req,res)=>ok(res,await s.listPayments(v.parse(v.paymentQuery,req.query))));

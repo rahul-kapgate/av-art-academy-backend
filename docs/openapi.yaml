@@ -42,6 +42,9 @@ tags:
   - name: Question Bank
     description: Admin-only shared mock question banks and course assignments
 
+  - name: Payment Management
+    description: Installment schedules and offline payment receipts
+
   - name: Enrollment Management
     description: Free self-enrollment and manual admin enrollment
   - name: Video Management
@@ -288,6 +291,24 @@ paths:
 
   /api/v1/me/enrollments/{courseId}:
     $ref: './paths/enrollments/my-course.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}:
+    $ref: './paths/payments/order.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/installments:
+    $ref: './paths/payments/plan.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/installments/{installmentId}/due-date:
+    $ref: './paths/payments/due-date.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/payments:
+    $ref: './paths/payments/receipt.yaml'
+
+  /api/v1/admin/installments:
+    $ref: './paths/payments/installments.yaml'
+
+  /api/v1/admin/payments:
+    $ref: './paths/payments/payments.yaml'
 
 components:
   securitySchemes:

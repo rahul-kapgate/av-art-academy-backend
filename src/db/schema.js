@@ -621,6 +621,7 @@ export const payments = pgTable("payments", {
   uniqueIndex("payment_gateway_order_unique").on(t.environment,t.gatewayOrderId).where(sql`transaction_type = 'collection' AND gateway_order_id IS NOT NULL`),
   uniqueIndex("payment_gateway_payment_unique").on(t.environment,t.gatewayPaymentId).where(sql`transaction_type = 'collection' AND gateway_payment_id IS NOT NULL`),
   uniqueIndex("payment_gateway_refund_unique").on(t.environment,t.gatewayRefundId).where(sql`gateway_refund_id IS NOT NULL`),
+  uniqueIndex("payment_offline_transfer_unique").on(t.environment,sql`upper(trim(${t.offlineReference}))`).where(sql`provider = 'offline' AND transaction_type = 'collection' AND status = 'succeeded' AND method IN ('upi','bank_transfer') AND offline_reference IS NOT NULL`),
   index("idx_payment_order_status").on(t.orderId,t.status),
   index("idx_payment_installment").on(t.installmentId),
   index("idx_payment_original").on(t.originalPaymentId),

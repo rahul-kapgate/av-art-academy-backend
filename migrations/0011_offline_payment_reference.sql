@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "payment_offline_transfer_unique" ON "payments" USING btree ("environment",upper(trim("offline_reference"))) WHERE provider = 'offline' AND transaction_type = 'collection' AND status = 'succeeded' AND method IN ('upi','bank_transfer') AND offline_reference IS NOT NULL;

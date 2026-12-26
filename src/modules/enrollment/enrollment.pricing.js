@@ -120,7 +120,7 @@ export function summarizePayments(finalAmount,rows) {
   return {collectedPaise,refundedPaise,paidPaise,outstandingPaise,overpaidPaise,status};
 }
 
-function calendarDate(value) {
+export function calendarDate(value) {
   if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))bad("Due date must be YYYY-MM-DD.");
   const date=validDate(value+"T00:00:00.000Z","Due date");
   if(date.toISOString().slice(0,10)!==value||value<"0001-01-01")bad("Invalid due date.");

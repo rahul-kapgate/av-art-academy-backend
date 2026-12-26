@@ -213,6 +213,57 @@
                               },
                               "paymentStatus": {
                                 "type": "string"
+                              },
+                              "installments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "orderId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "installmentNumber": {
+                                      "type": "integer"
+                                    },
+                                    "amountPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "dueDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "example": "2027-01-15"
+                                    },
+                                    "paidPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "outstandingPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "partially_paid",
+                                        "paid",
+                                        "overdue"
+                                      ]
+                                    },
+                                    "overdue": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -429,6 +480,57 @@
                               },
                               "paymentStatus": {
                                 "type": "string"
+                              },
+                              "installments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "orderId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "installmentNumber": {
+                                      "type": "integer"
+                                    },
+                                    "amountPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "dueDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "example": "2027-01-15"
+                                    },
+                                    "paidPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "outstandingPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "partially_paid",
+                                        "paid",
+                                        "overdue"
+                                      ]
+                                    },
+                                    "overdue": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
