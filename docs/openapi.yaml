@@ -67,7 +67,18 @@ tags:
   - name: Student PYQ Tests
     description: Protected previous-year paper attempts, answers and results
 
+  - name: Student Video Lessons
+    description: Protected lecture playback and personal progress
+
 paths:
+  /api/v1/me/courses/{courseId}/video-lessons:
+    $ref: "./paths/student-video/sections.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}:
+    $ref: "./paths/student-video/lecture.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}/progress:
+    $ref: "./paths/student-video/progress.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}/thumbnail:
+    $ref: "./paths/student-video/thumbnail.yaml"
   /api/v1/me/courses/{courseId}/pyq-tests:
     $ref: "./paths/pyq-attempts/availability.yaml"
   /api/v1/me/courses/{courseId}/pyq-tests/attempts:

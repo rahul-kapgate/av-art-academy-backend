@@ -1,0 +1,112 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "lectureId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "patch": {
+    "tags": [
+      "Student Video Lessons"
+    ],
+    "summary": "Save playback position or completion",
+    "description": "Send the mediaVersion from lecture detail and any progress field. Position is clamped to known duration. Completion is a personal marker and survives position-only updates; explicitly false clears completion. Old media versions return 409.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "lectureId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "progress": {
+                      "$ref": "../../components/schemas/student-video.yaml#/Progress"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and Video Lessons module required"
+      },
+      "404": {
+        "description": "Lecture or thumbnail not available"
+      },
+      "409": {
+        "description": "Video changed; reload the lecture"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "mediaVersion": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "positionSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "observedDurationSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "completed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "mediaVersion"
+            ],
+            "additionalProperties": false,
+            "minProperties": 2
+          }
+        }
+      }
+    }
+  }
+}

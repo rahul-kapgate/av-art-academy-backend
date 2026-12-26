@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -31,6 +31,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
   studentEnrollments: many(courseEnrollments,{relationName:"student"}),
   mockTestAttempts: many(mockTestAttempts),
   pyqTestAttempts: many(pyqTestAttempts),
+  videoLectureProgress: many(videoLectureProgress),
   createdEnrollments: many(courseEnrollments,{relationName:"enroller"}),
   revokedEnrollments: many(courseEnrollments,{relationName:"revoker"}),
   enrollmentOrders: many(enrollmentOrders),
@@ -67,6 +68,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseMockBanks: many(courseMockBanks),
   mockTestAttempts: many(mockTestAttempts),
   pyqTestAttempts: many(pyqTestAttempts),
+  videoLectureProgress: many(videoLectureProgress),
 	coursePyqPapers: many(coursePyqPapers),
   courseVideoSections: many(courseVideoSections),
   enrollments: many(courseEnrollments),
@@ -133,7 +135,8 @@ export const videoSectionsRelations = relations(videoSections, ({one,many}) => (
   lectures: many(videoLectures),
   courseVideoSections: many(courseVideoSections),
 }));
-export const videoLecturesRelations = relations(videoLectures, ({one}) => ({
+export const videoLecturesRelations = relations(videoLectures, ({one,many}) => ({
+  progress: many(videoLectureProgress),
   section: one(videoSections,{fields:[videoLectures.sectionId],references:[videoSections.id]}),
 }));
 export const courseVideoSectionsRelations = relations(courseVideoSections, ({one}) => ({
@@ -198,4 +201,10 @@ export const pyqTestAttemptsRelations = relations(pyqTestAttempts, ({one,many}) 
 export const pyqTestAttemptQuestionsRelations = relations(pyqTestAttemptQuestions, ({one}) => ({
   attempt:one(pyqTestAttempts,{fields:[pyqTestAttemptQuestions.attemptId],references:[pyqTestAttempts.id]}),
   sourceQuestion:one(pyqQuestions,{fields:[pyqTestAttemptQuestions.sourceQuestionId],references:[pyqQuestions.id]}),
+}));
+
+export const videoLectureProgressRelations = relations(videoLectureProgress, ({one}) => ({
+  student:one(users,{fields:[videoLectureProgress.userId],references:[users.id]}),
+  course:one(courses,{fields:[videoLectureProgress.courseId],references:[courses.id]}),
+  lecture:one(videoLectures,{fields:[videoLectureProgress.lectureId],references:[videoLectures.id]}),
 }));

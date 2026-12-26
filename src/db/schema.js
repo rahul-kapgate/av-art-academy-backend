@@ -843,3 +843,26 @@ export const pyqTestAttemptQuestions = pgTable("pyq_test_attempt_questions", {
   check("pyq_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
   check("pyq_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
 ]).enableRLS();
+
+// Playback progress belongs to a student, course and shared lecture.
+// A media version prevents stale player writes after a video replacement.
+export const videoLectureProgress = pgTable("video_lecture_progress", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id").notNull(),
+  courseId: uuid("course_id").notNull(),
+  lectureId: uuid("lecture_id").notNull(),
+  mediaVersion: char("media_version",{length:64}).notNull(),
+  positionSeconds: integer("position_seconds").default(0).notNull(),
+  observedDurationSeconds: integer("observed_duration_seconds"),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_video_progress_user"}).onDelete("cascade"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_video_progress_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.lectureId],foreignColumns:[videoLectures.id],name:"fk_video_progress_lecture"}).onDelete("cascade"),
+  unique("video_progress_owner_lecture_unique").on(t.userId,t.courseId,t.lectureId),
+  index("idx_video_progress_lecture").on(t.lectureId),
+  index("idx_video_progress_course").on(t.courseId),
+  check("video_progress_values_check",sql`position_seconds >= 0 AND (observed_duration_seconds IS NULL OR observed_duration_seconds > 0) AND media_version ~ '^[a-f0-9]{64}$'`),
+]).enableRLS();
