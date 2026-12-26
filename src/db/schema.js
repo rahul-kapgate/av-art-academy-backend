@@ -447,3 +447,63 @@ export const coursePyqPapers = pgTable("course_pyq_papers", {
   index("idx_course_pyq_papers_paper").on(t.paperId),
   check("course_pyq_papers_order_check",sql`display_order > 0`),
 ]).enableRLS();
+
+export const videoSections = pgTable("video_sections", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  status: varchar({length:20}).default("draft").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_video_sections_creator"}).onDelete("set null"),
+  check("video_sections_status_check",sql`status IN ('draft','published','archived')`),
+]).enableRLS();
+
+export const videoLectures = pgTable("video_lectures", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  sectionId: uuid("section_id").notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  videoProvider: varchar("video_provider",{length:40}).default("youtube").notNull(),
+  videoId: text("video_id").notNull(),
+  durationSeconds: integer("duration_seconds"),
+  isFreePreview: boolean("is_free_preview").default(false).notNull(),
+  status: varchar({length:20}).default("draft").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  imagekitFileId: text("imagekit_file_id"),
+  imageUrl: text("image_url"),
+  fileName: varchar("file_name",{length:255}),
+  fileSize: integer("file_size"),
+  mimeType: varchar("mime_type",{length:100}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.sectionId],foreignColumns:[videoSections.id],name:"fk_video_lectures_section"}).onDelete("restrict"),
+  unique("video_lectures_order_unique").on(t.sectionId,t.displayOrder),
+  unique("video_lectures_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey),
+  check("video_lectures_fields_check",sql`display_order > 0 AND (duration_seconds IS NULL OR duration_seconds > 0) AND status IN ('draft','published','archived') AND length(video_provider) > 0 AND length(video_id) > 0`),
+  check("video_lectures_image_check",sql`
+    (storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND imagekit_file_id IS NULL AND image_url IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+    OR (storage_provider IS NOT DISTINCT FROM 'imagekit' AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size BETWEEN 1 AND 5242880 AND mime_type IS NOT NULL AND mime_type IN ('image/jpeg','image/png','image/webp'))
+  `),
+]).enableRLS();
+
+export const courseVideoSections = pgTable("course_video_sections", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  sectionId: uuid("section_id").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_video_sections_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.sectionId],foreignColumns:[videoSections.id],name:"fk_course_video_sections_section"}).onDelete("restrict"),
+  unique("course_video_sections_unique").on(t.courseId,t.sectionId),
+  index("idx_course_video_sections_order").on(t.courseId,t.displayOrder),
+  index("idx_course_video_sections_section").on(t.sectionId),
+  check("course_video_sections_order_check",sql`display_order > 0`),
+]).enableRLS();

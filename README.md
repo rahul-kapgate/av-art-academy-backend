@@ -243,3 +243,26 @@ PNG or WebP content even if the extension is incorrect (5 MiB per file).
 The script does not assign papers to courses because the old course ID is
 not a new UUID. Assign the imported papers through Course Management after
 verification. No attempt history or student APIs are imported.
+
+## Video management
+
+Apply `npm run db:migrate` to create `video_sections`, `video_lectures` and
+`course_video_sections`. A section can be assigned to more than one course.
+The Video module must be enabled separately in the course module settings.
+
+Upload videos to YouTube and choose Unlisted (allow embedding). In the admin,
+create a section, add lectures using a YouTube link or ID, optionally set the
+duration in seconds and free-preview flag, then mark lectures published and
+publish the section. Assign the section to courses and set the order.
+Move sections to draft before editing. Only empty unassigned sections can be
+deleted; deleting a lecture does not delete the original YouTube upload.
+Custom thumbnails are optional private ImageKit files, using the existing
+ImageKit setup and storage cleanup job. No YouTube API key is needed. YouTube
+availability and embed permission are not verified by the API.
+
+`video_provider` and `video_id` separate the provider from its identifier;
+`src/modules/video/video.provider.js` contains the provider adapter.
+Only YouTube is implemented initially; adding another provider requires adapter,
+validation and admin UI changes, but the basic lecture schema remains reusable.
+Unlisted videos are not access-controlled: anyone with the link can view them.
+Student enrollment checks, playback APIs and watch progress are future work.

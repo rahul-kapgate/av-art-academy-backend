@@ -22,6 +22,8 @@ import { getCourseBank, assignBank, unassignBank } from "../../mock-test/questio
 
 import {getCoursePapers,assignPapers,changeAssignment as changePyqAssignment,unassignPaper} from "../../pyq/pyq.controller.js";
 
+import {getCourseSections,assignSections,changeAssignment as changeVideoAssignment,unassignSection} from "../../video/video.controller.js";
+
 const router = Router();
 
 router.use(authenticate);
@@ -58,6 +60,11 @@ router.get("/:id/pyq-papers",getCoursePapers);
 router.post("/:id/pyq-papers",assignPapers);
 router.patch("/:id/pyq-papers/:paperId",changePyqAssignment);
 router.delete("/:id/pyq-papers/:paperId",unassignPaper);
+
+router.get("/:id/video-sections",getCourseSections);
+router.post("/:id/video-sections",assignSections);
+router.patch("/:id/video-sections/:sectionId",changeVideoAssignment);
+router.delete("/:id/video-sections/:sectionId",unassignSection);
 
 router.get("/:id", getCourse);
 

@@ -4,7 +4,7 @@ import { imagekit } from "../imagekit/imagekit.client.js";
 
 const account = "media-library";
 const request = { timeout: 60000, maxRetries: 0 };
-const allowedPath = /^\/(resources\/images|mock-tests\/questions|pyq\/questions)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const allowedPath = /^\/(resources\/images|mock-tests\/questions|pyq\/questions|videos\/thumbnails)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 function endpoint() {
   const url = new URL(process.env.IMAGEKIT_URL_ENDPOINT);

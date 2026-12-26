@@ -12,7 +12,10 @@ import questionBankRoutes from "../modules/mock-test/question-bank/question-bank
 
 import pyqRoutes from "../modules/pyq/pyq.routes.js";
 
+import videoRoutes from "../modules/video/video.routes.js";
+
 const router = Router();
+router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);
 
 router.use("/mock-test/banks", questionBankRoutes);

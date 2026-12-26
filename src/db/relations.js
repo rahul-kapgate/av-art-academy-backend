@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -27,6 +27,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
 	courses: many(courses),
 	resources: many(resources),
 	mockQuestionBanks: many(mockQuestionBanks),
+  videoSections: many(videoSections),
 }));
 
 export const passwordResetSessionsRelations = relations(passwordResetSessions, ({one}) => ({
@@ -57,6 +58,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseResources: many(courseResources),
 	courseMockBanks: many(courseMockBanks),
 	coursePyqPapers: many(coursePyqPapers),
+  courseVideoSections: many(courseVideoSections),
 }));
 
 export const courseDetailsRelations = relations(courseDetails, ({one}) => ({
@@ -108,4 +110,17 @@ export const pyqQuestionsRelations = relations(pyqQuestions, ({one}) => ({
 export const coursePyqPapersRelations = relations(coursePyqPapers, ({one}) => ({
   course: one(courses,{fields:[coursePyqPapers.courseId],references:[courses.id]}),
   paper: one(pyqPapers,{fields:[coursePyqPapers.paperId],references:[pyqPapers.id]}),
+}));
+
+export const videoSectionsRelations = relations(videoSections, ({one,many}) => ({
+  creator: one(users, {fields:[videoSections.createdBy],references:[users.id]}),
+  lectures: many(videoLectures),
+  courseVideoSections: many(courseVideoSections),
+}));
+export const videoLecturesRelations = relations(videoLectures, ({one}) => ({
+  section: one(videoSections,{fields:[videoLectures.sectionId],references:[videoSections.id]}),
+}));
+export const courseVideoSectionsRelations = relations(courseVideoSections, ({one}) => ({
+  course: one(courses,{fields:[courseVideoSections.courseId],references:[courses.id]}),
+  section: one(videoSections,{fields:[courseVideoSections.sectionId],references:[videoSections.id]}),
 }));

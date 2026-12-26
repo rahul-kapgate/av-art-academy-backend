@@ -42,6 +42,8 @@ tags:
   - name: Question Bank
     description: Admin-only shared mock question banks and course assignments
 
+  - name: Video Management
+    description: Reusable video sections and lectures
   - name: PYQ Management
     description: Admin-only previous-year papers and shared course assignments
 
@@ -227,6 +229,33 @@ paths:
 
   /api/v1/admin/courses/{id}/pyq-papers/{paperId}:
     $ref: './paths/pyq/course-paper.yaml'
+
+  /api/v1/admin/videos/sections:
+    $ref: './paths/video/sections.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}:
+    $ref: './paths/video/section.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures:
+    $ref: './paths/video/lectures.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}:
+    $ref: './paths/video/lecture.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/order:
+    $ref: './paths/video/order.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/image:
+    $ref: './paths/video/image.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/image/access:
+    $ref: './paths/video/image-access.yaml'
+
+  /api/v1/admin/courses/{id}/video-sections:
+    $ref: './paths/video/course-sections.yaml'
+
+  /api/v1/admin/courses/{id}/video-sections/{sectionId}:
+    $ref: './paths/video/course-section.yaml'
 
 components:
   securitySchemes:
