@@ -37,7 +37,11 @@ export const getEnrollment=id=>detail(db,id);
 export async function getMyCourse(userId,courseId){
   const existing=await repo.findByPair(db,userId,courseId);
   if(!existing)throw missing("Enrollment not found.");
-  return detail(db,existing.id,userId);
+  const enrollment=await detail(db,existing.id,userId);
+  const whatsappContact=enrollment.accessStatus==="active" && enrollment.course.status==="published"
+    ? await repo.getEnrolledCourseContact(db,userId,courseId)
+    : null;
+  return {...enrollment,whatsappContact};
 }
 async function requireStudent(client,id){
   const user=await repo.lockStudent(client,id);

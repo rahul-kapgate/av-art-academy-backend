@@ -264,6 +264,11 @@
                               }
                             }
                           }
+                        },
+                        "whatsappContact": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Course support number, only returned for active access to a published course; otherwise null."
                         }
                       }
                     }
@@ -300,6 +305,7 @@
           "format": "uuid"
         }
       }
-    ]
+    ],
+    "description": "Returns the signed-in student’s enrollment. The WhatsApp contact is returned only for active access to a published course. This response must not be cached."
   }
 }

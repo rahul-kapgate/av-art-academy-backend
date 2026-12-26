@@ -114,8 +114,6 @@ export const getCourseBySlug = async (slug) => {
 
     liveClassesAvailable: course.live_classes_available,
 
-    whatsappContact: course.whatsapp_contact,
-
     publishedAt: course.published_at,
   };
 };

@@ -1,6 +1,7 @@
 import { db } from "../../../config/database.js";
 import AppError from "../../../utils/AppError.js";
 import * as repo from "./course-modules.repository.js";
+import { getModuleMetadata } from "./course-module-metadata.repository.js";
 
 const notFound = () => new AppError("Course not found.", 404);
 
@@ -33,7 +34,10 @@ export async function updateCourseConfiguration(courseId, entries) {
 export async function getPublicCourseModules(courseId) {
   const modules = await repo.listPublicCourseModules(courseId);
   if (modules === null) throw notFound();
-  return modules;
+  return Promise.all(modules.map(async module => ({
+    ...module,
+    metadata: await getModuleMetadata(db, courseId, module.slug),
+  })));
 }
 
 // Future student content endpoints should call this in addition to checking
