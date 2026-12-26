@@ -1,0 +1,63 @@
+parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+get:
+  tags: [Course Modules]
+  summary: Get course module configuration
+  description: Returns every available module, including unassigned modules as disabled.
+  security:
+    - bearerAuth: []
+  responses:
+    "200":
+      description: Course module configuration
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/schemas/modules.yaml#/CourseConfiguration"
+    "400":
+      description: Invalid course ID
+    "401":
+      description: Invalid session
+    "403":
+      description: Admin role required
+    "404":
+      description: Course not found
+put:
+  tags: [Course Modules]
+  summary: Save course module configuration
+  description: Submit the entire catalog exactly once, with unique sequential display orders starting at 1. Disabled modules remain assigned and their content is not deleted. Enabling a module does not grant student enrollment.
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [modules]
+          properties:
+            modules:
+              type: array
+              items:
+                $ref: "../../components/schemas/modules.yaml#/ModuleSelection"
+  responses:
+    "200":
+      description: Saved configuration
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/schemas/modules.yaml#/CourseConfiguration"
+    "400":
+      description: Invalid configuration, unknown module, duplicate ID or nonsequential order
+    "401":
+      description: Invalid session
+    "403":
+      description: Admin role required
+    "404":
+      description: Course not found
+    "409":
+      description: Incomplete catalog; reload and try again

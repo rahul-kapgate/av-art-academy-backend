@@ -1,0 +1,55 @@
+post:
+  tags: [Authentication]
+  summary: Verify deletion OTP and schedule account deletion
+  description: Marks the account pending deletion and revokes every session. Recovery is possible before the returned deadline.
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [requestId, otp]
+          properties:
+            requestId:
+              type: string
+              format: uuid
+            otp:
+              type: string
+              pattern: '^[0-9]{6}$'
+              example: '123456'
+  responses:
+    "200":
+      description: Account scheduled for deletion
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              message:
+                type: string
+              data:
+                type: object
+                properties:
+                  deletionRequestedAt:
+                    type: string
+                    format: date-time
+                  deletionScheduledAt:
+                    type: string
+                    format: date-time
+                  recoveryDays:
+                    type: integer
+                    example: 30
+    "400":
+      description: Invalid or expired OTP
+    "401":
+      description: Invalid session
+    "403":
+      description: Not a student account
+    "409":
+      description: Account owns courses
+    "429":
+      description: Too many requests

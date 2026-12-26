@@ -27,6 +27,11 @@ export const googleAuth = async (req, res) => {
     userAgent: req.get("user-agent") ?? null,
   });
 
+  if (result.recovery) {
+    const { status, ...body } = result.recovery;
+    return res.set("Cache-Control", "no-store").status(status).json({ success: false, ...body });
+  }
+
   /*
    * Web:
    * refresh token in HttpOnly cookie.

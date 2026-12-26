@@ -1,0 +1,97 @@
+{
+  "post": {
+    "tags": [
+      "Payment Management"
+    ],
+    "summary": "Record offline payment",
+    "description": "Record money already received. Stable paymentId ensures safe retries. UPI/bank transfers require offlineReference; no automatic access changes.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "201": {
+        "description": "Created"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "paymentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "amountPaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as decimal string"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "upi",
+                  "bank_transfer",
+                  "other"
+                ]
+              },
+              "installmentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "offlineReference": {
+                "type": "string",
+                "maxLength": 180
+              },
+              "paidAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "paymentId",
+              "amountPaise",
+              "method",
+              "paidAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

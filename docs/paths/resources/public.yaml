@@ -1,0 +1,64 @@
+{
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Resources"
+    ],
+    "summary": "List published resources for an enabled public course",
+    "security": [],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../../components/schemas/resources.yaml#/PublicResource"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    },
+    "description": "Public metadata only; no storage keys or URLs are exposed."
+  }
+}

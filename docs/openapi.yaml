@@ -33,6 +33,31 @@ tags:
   - name: Public Courses
     description: Public APIs used to display courses on the website.
 
+  - name: Course Modules
+    description: Course module catalog and per-course configuration
+
+  - name: Resources
+    description: Shared resource library and course assignments
+
+  - name: Question Bank
+    description: Admin-only shared mock question banks and course assignments
+
+  - name: Razorpay Checkout
+    description: Online order, payment verification, reconciliation and webhooks
+
+  - name: Coupon Management
+    description: Discount coupons, eligibility and usage history
+
+  - name: Payment Management
+    description: Installment schedules and offline payment receipts
+
+  - name: Enrollment Management
+    description: Free self-enrollment and manual admin enrollment
+  - name: Video Management
+    description: Reusable video sections and lectures
+  - name: PYQ Management
+    description: Admin-only previous-year papers and shared course assignments
+
 paths:
   /health:
     get:
@@ -85,6 +110,15 @@ paths:
   /api/v1/auth/google:
     $ref: "./paths/auth/google.yaml"
 
+  /api/v1/auth/account-deletion/request:
+    $ref: "./paths/auth/account-deletion-request.yaml"
+
+  /api/v1/auth/account-deletion/verify:
+    $ref: "./paths/auth/account-deletion-verify.yaml"
+
+  /api/v1/auth/account-deletion/cancel:
+    $ref: "./paths/auth/account-deletion-cancel.yaml"
+
   /api/v1/auth/forgot-password/request:
     $ref: "./paths/auth/forgot-password-request.yaml"
 
@@ -113,7 +147,7 @@ paths:
   /api/v1/admin/courses/{id}/archive:
     $ref: "./paths/courses/archive.yaml"
 
-  /api/v1/admin/courses/image-upload-auth:
+  /api/v1/admin/courses/upload-auth:
     $ref: "./paths/courses/image-upload-auth.yaml"
 
   # ----------------------------------------------------------------
@@ -125,6 +159,198 @@ paths:
 
   /api/v1/courses/{slug}:
     $ref: "./paths/courses/get-course.yaml"
+
+  /api/v1/admin/modules:
+    $ref: "./paths/modules/catalog.yaml"
+
+  /api/v1/admin/courses/{id}/modules:
+    $ref: "./paths/modules/configuration.yaml"
+
+  /api/v1/courses/{id}/modules:
+    $ref: "./paths/modules/public.yaml"
+
+  /api/v1/admin/resources:
+    $ref: "./paths/resources/catalog.yaml"
+
+  /api/v1/admin/resources/{id}:
+    $ref: "./paths/resources/id.yaml"
+
+  /api/v1/admin/resources/{id}/file:
+    $ref: "./paths/resources/file.yaml"
+
+  /api/v1/admin/resources/{id}/access:
+    $ref: "./paths/resources/preview.yaml"
+
+  /api/v1/admin/courses/{id}/resources:
+    $ref: "./paths/resources/assignments.yaml"
+
+  /api/v1/admin/courses/{id}/resources/{resourceId}:
+    $ref: "./paths/resources/assignment.yaml"
+
+  /api/v1/courses/{id}/resources:
+    $ref: "./paths/resources/public.yaml"
+
+  /api/v1/courses/{id}/resources/{resourceId}/access:
+    $ref: "./paths/resources/access.yaml"
+
+  /api/v1/admin/mock-test/banks:
+    $ref: "./paths/mock-test/banks.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}:
+    $ref: "./paths/mock-test/bank.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions:
+    $ref: "./paths/mock-test/questions.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}:
+    $ref: "./paths/mock-test/question.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}/image:
+    $ref: "./paths/mock-test/image.yaml"
+
+  /api/v1/admin/mock-test/banks/{bankId}/questions/{questionId}/image/access:
+    $ref: "./paths/mock-test/image-access.yaml"
+
+  /api/v1/admin/courses/{id}/mock-bank:
+    $ref: "./paths/mock-test/course-bank.yaml"
+
+  /api/v1/admin/pyq/papers:
+    $ref: './paths/pyq/papers.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}:
+    $ref: './paths/pyq/paper.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions:
+    $ref: './paths/pyq/questions.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}:
+    $ref: './paths/pyq/question.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/order:
+    $ref: './paths/pyq/order.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/image:
+    $ref: './paths/pyq/image.yaml'
+
+  /api/v1/admin/pyq/papers/{paperId}/questions/{questionId}/image/access:
+    $ref: './paths/pyq/image-access.yaml'
+
+  /api/v1/admin/courses/{id}/pyq-papers:
+    $ref: './paths/pyq/course-papers.yaml'
+
+  /api/v1/admin/courses/{id}/pyq-papers/{paperId}:
+    $ref: './paths/pyq/course-paper.yaml'
+
+  /api/v1/admin/videos/sections:
+    $ref: './paths/video/sections.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}:
+    $ref: './paths/video/section.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures:
+    $ref: './paths/video/lectures.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}:
+    $ref: './paths/video/lecture.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/order:
+    $ref: './paths/video/order.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/image:
+    $ref: './paths/video/image.yaml'
+
+  /api/v1/admin/videos/sections/{sectionId}/lectures/{lectureId}/image/access:
+    $ref: './paths/video/image-access.yaml'
+
+  /api/v1/admin/courses/{id}/video-sections:
+    $ref: './paths/video/course-sections.yaml'
+
+  /api/v1/admin/courses/{id}/video-sections/{sectionId}:
+    $ref: './paths/video/course-section.yaml'
+
+  /api/v1/admin/enrollments:
+    $ref: './paths/enrollments/admin-list.yaml'
+
+  /api/v1/admin/enrollments/students:
+    $ref: './paths/enrollments/students.yaml'
+
+  /api/v1/admin/enrollments/{id}:
+    $ref: './paths/enrollments/admin-one.yaml'
+
+  /api/v1/admin/enrollments/{id}/activate:
+    $ref: './paths/enrollments/activate.yaml'
+
+  /api/v1/admin/enrollments/{id}/revoke:
+    $ref: './paths/enrollments/revoke.yaml'
+
+  /api/v1/admin/enrollments/{id}/restore:
+    $ref: './paths/enrollments/restore.yaml'
+
+  /api/v1/admin/enrollments/{id}/extend:
+    $ref: './paths/enrollments/extend.yaml'
+
+  /api/v1/courses/{courseId}/enroll:
+    $ref: './paths/enrollments/free.yaml'
+
+  /api/v1/me/enrollments:
+    $ref: './paths/enrollments/mine.yaml'
+
+  /api/v1/me/enrollments/{courseId}:
+    $ref: './paths/enrollments/my-course.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}:
+    $ref: './paths/payments/order.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/installments:
+    $ref: './paths/payments/plan.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/installments/{installmentId}/due-date:
+    $ref: './paths/payments/due-date.yaml'
+
+  /api/v1/admin/enrollment-orders/{orderId}/payments:
+    $ref: './paths/payments/receipt.yaml'
+
+  /api/v1/admin/installments:
+    $ref: './paths/payments/installments.yaml'
+
+  /api/v1/admin/payments:
+    $ref: './paths/payments/payments.yaml'
+
+  /api/v1/admin/coupons:
+    $ref: './paths/coupons/list.yaml'
+
+  /api/v1/admin/coupons/validate:
+    $ref: './paths/coupons/admin-preview.yaml'
+
+  /api/v1/admin/coupons/{id}:
+    $ref: './paths/coupons/one.yaml'
+
+  /api/v1/admin/coupons/{id}/status:
+    $ref: './paths/coupons/status.yaml'
+
+  /api/v1/admin/coupons/{id}/redemptions:
+    $ref: './paths/coupons/history.yaml'
+
+  /api/v1/courses/{courseId}/coupon/validate:
+    $ref: './paths/coupons/student-preview.yaml'
+
+  /api/v1/courses/{courseId}/checkout:
+    $ref: './paths/checkout/create.yaml'
+
+  /api/v1/checkout/verify:
+    $ref: './paths/checkout/verify.yaml'
+
+  /api/v1/checkout/{id}:
+    $ref: './paths/checkout/status.yaml'
+
+  /api/v1/checkout/{id}/reconcile:
+    $ref: './paths/checkout/reconcile.yaml'
+
+  /api/v1/admin/checkout/{id}/reconcile:
+    $ref: './paths/checkout/admin-reconcile.yaml'
+
+  /api/v1/webhooks/razorpay:
+    $ref: './paths/checkout/webhook.yaml'
 
 components:
   securitySchemes:

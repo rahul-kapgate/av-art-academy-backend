@@ -1,0 +1,96 @@
+post:
+  tags:
+    - Authentication
+
+  summary: Refresh access token
+
+  security: []
+
+  description: |
+    Rotates a valid refresh token and returns a new JWT access token.
+    An access token or Bearer authorization header is not required.
+
+    **Web:** Log in first using the web login example. The browser stores
+    the HttpOnly refresh cookie (default name: av_refresh_token). Send
+    the request with credentials enabled and an empty body or no body.
+    The API rotates the refresh cookie using Set-Cookie.
+    Swagger UI opened on the API origin can use the existing cookie;
+    JavaScript cannot read or manually set an HttpOnly cookie.
+
+    **Android / iOS:** Send the current refreshToken in the JSON request
+    body. The response contains a rotated refreshToken; replace the
+    previous token in secure storage.
+
+    If both are present, the cookie takes precedence over the body.
+    The current session expiry is unchanged by token rotation.
+    Missing, invalid, expired or revoked refresh sessions return 401:
+    sign in again. Do not reuse a successfully rotated token.
+
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          $ref: "../../components/schemas/auth.yaml#/RefreshTokenRequest"
+        examples:
+          web:
+            summary: Web (uses HttpOnly cookie)
+            value: {}
+          mobile:
+            summary: Android / iOS (uses request body)
+            value:
+              refreshToken: "<current-mobile-refresh-token>"
+
+  responses:
+    "200":
+      description: Access token refreshed successfully
+      headers:
+        Set-Cookie:
+          description: |
+            Web sessions only. Sets the rotated HttpOnly refresh cookie
+            (default name av_refresh_token), with SameSite=Lax,
+            Path=/api/v1/auth and Secure in production.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/schemas/auth.yaml#/RefreshTokenResponse"
+          examples:
+            web:
+              summary: Web response
+              value:
+                success: true
+                data:
+                  accessToken: "<new-access-token>"
+                  accessTokenExpiresIn: 900
+                  sessionExpiresAt: "2027-01-25T12:00:00.000Z"
+            mobile:
+              summary: Mobile response
+              value:
+                success: true
+                data:
+                  accessToken: "<new-access-token>"
+                  accessTokenExpiresIn: 900
+                  sessionExpiresAt: "2027-01-25T12:00:00.000Z"
+                  refreshToken: "<new-refresh-token>"
+
+    "401":
+      description: Refresh token missing, invalid, expired or revoked
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/schemas/common.yaml#/ErrorResponse"
+          example:
+            success: false
+            message: Session is invalid or expired.
+
+    "429":
+      description: Too many refresh attempts (60 per 15 minutes)
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/schemas/common.yaml#/ErrorResponse"
+          example:
+            success: false
+            message: Too many requests. Please try again later.

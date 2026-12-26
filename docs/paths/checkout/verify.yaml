@@ -1,0 +1,177 @@
+{
+  "post": {
+    "tags": [
+      "Razorpay Checkout"
+    ],
+    "summary": "Verify checkout payment",
+    "description": "Student JWT. Checks the server-stored order ID and signature, fetches authoritative capture status, then settles atomically.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "enrollmentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "courseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "awaiting_capture",
+                        "paid",
+                        "refunded",
+                        "cancelled"
+                      ]
+                    },
+                    "orderStatus": {
+                      "type": "string"
+                    },
+                    "paymentStatus": {
+                      "type": "string"
+                    },
+                    "accessStatus": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "listPricePaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "saleDiscountPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "couponDiscountPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "finalAmountPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "paidPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "outstandingPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "refundedPaise": {
+                      "type": "string",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "couponCode": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "checkout": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "order_id": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "integer"
+                        },
+                        "currency": {
+                          "type": "string"
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or signature"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict or reconciliation needed"
+      },
+      "429": {
+        "description": "Too many attempts"
+      },
+      "502": {
+        "description": "Gateway unavailable"
+      },
+      "503": {
+        "description": "Gateway not configured"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "orderId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "razorpay_order_id": {
+                "type": "string"
+              },
+              "razorpay_payment_id": {
+                "type": "string"
+              },
+              "razorpay_signature": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "orderId",
+              "razorpay_order_id",
+              "razorpay_payment_id",
+              "razorpay_signature"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -49,6 +49,8 @@ const createCourseSchema = z
 
     visibility: z.enum(["public", "unlisted"]).default("public"),
 
+    displayOrder: z.number().int().min(1).max(2147483647).nullable().optional(),
+
     isFree: z.boolean(),
 
     priceAmount: z.number().int().min(0).default(0),
@@ -268,6 +270,8 @@ const updateCourseSchema = z
     thumbnailFileId: z.string().trim().min(1).nullable().optional(),
 
     visibility: z.enum(["public", "unlisted"]).optional(),
+
+    displayOrder: z.number().int().min(1).max(2147483647).nullable().optional(),
 
     isFree: z.boolean().optional(),
 

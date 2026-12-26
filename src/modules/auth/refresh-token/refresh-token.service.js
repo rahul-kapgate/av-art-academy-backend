@@ -72,7 +72,7 @@ export const refreshSession =
 
       if (
         !session ||
-        session.revoked_at
+        session.revoked_at || session.account_status !== "active"
       ) {
         throw invalidSession();
       }

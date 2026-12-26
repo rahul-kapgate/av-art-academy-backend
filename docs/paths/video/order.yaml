@@ -1,0 +1,164 @@
+{
+  "patch": {
+    "tags": [
+      "Video Management"
+    ],
+    "summary": "Move lecture",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "lectures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "maxLength": 180,
+                            "minLength": 1
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true,
+                            "maxLength": 10000
+                          },
+                          "videoProvider": {
+                            "type": "string",
+                            "enum": [
+                              "youtube"
+                            ],
+                            "default": "youtube"
+                          },
+                          "videoId": {
+                            "type": "string",
+                            "description": "YouTube URL or ID; stored as normalized ID"
+                          },
+                          "durationSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647,
+                            "nullable": true
+                          },
+                          "isFreePreview": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "published",
+                              "archived"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sectionId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "displayOrder": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "hasImage": {
+                            "type": "boolean"
+                          },
+                          "fileName": {
+                            "type": "string",
+                            "nullable": true,
+                            "maxLength": 10000
+                          },
+                          "embedUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin required"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              }
+            },
+            "required": [
+              "direction"
+            ]
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "sectionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "lectureId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ]
+  }
+}

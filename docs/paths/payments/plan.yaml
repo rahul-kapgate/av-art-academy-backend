@@ -1,0 +1,90 @@
+{
+  "post": {
+    "tags": [
+      "Payment Management"
+    ],
+    "summary": "Create installment schedule",
+    "description": "Convert an unpaid full manual order with no payment records to installments.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "201": {
+        "description": "Created"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "installments": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 120,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "amountPaise",
+                    "dueDate"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "dueDate": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2027-01-15"
+                    }
+                  }
+                },
+                "description": "Positive amounts summing to final order amount; order by due date."
+              }
+            },
+            "required": [
+              "installments"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

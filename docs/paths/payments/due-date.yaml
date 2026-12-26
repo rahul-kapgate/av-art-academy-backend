@@ -1,0 +1,75 @@
+{
+  "patch": {
+    "tags": [
+      "Payment Management"
+    ],
+    "summary": "Change an installment due date",
+    "description": "Only unpaid or partly paid installments; preserve sequence.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "installmentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "dueDate": {
+                "type": "string",
+                "format": "date",
+                "example": "2027-01-15"
+              }
+            },
+            "required": [
+              "dueDate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

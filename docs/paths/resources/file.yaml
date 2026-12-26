@@ -1,0 +1,105 @@
+{
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "fileName",
+      "in": "query",
+      "required": true,
+      "schema": {
+        "type": "string"
+      }
+    }
+  ],
+  "put": {
+    "tags": [
+      "Resources"
+    ],
+    "summary": "Upload or replace resource file",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "$ref": "../../components/schemas/resources.yaml#/Resource"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      },
+      "401": {
+        "description": "Invalid session"
+      }
+    },
+    "description": "Raw file body, maximum 10 MB. Upload before publishing. Old files are queued for cleanup.",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/pdf": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "image/jpeg": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "image/png": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "image/webp": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        }
+      }
+    }
+  }
+}

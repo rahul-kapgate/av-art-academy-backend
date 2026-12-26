@@ -6,6 +6,7 @@ export const getSessionForRefresh = async (refreshTokenHash, client) => {
   const [session] = await client.select({
     ...fields(userSessions, "session_id", "user_id", "platform", "expires_at", "revoked_at", "created_at"),
     password_changed_at: users.passwordChangedAt,
+    account_status: users.accountStatus,
   }).from(userSessions).innerJoin(users, eq(users.id, userSessions.userId))
     .where(eq(userSessions.refreshTokenHash, refreshTokenHash)).limit(1)
     .for("update", { of: userSessions });

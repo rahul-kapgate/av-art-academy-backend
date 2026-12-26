@@ -51,6 +51,8 @@ export const env = {
     30,
   ),
 
+  accountDeletionRecoveryDays: getPositiveInteger("ACCOUNT_DELETION_RECOVERY_DAYS", 30),
+
   otpMaxAttempts: getPositiveInteger("OTP_MAX_ATTEMPTS", 5),
 
   otpResendCooldownSeconds: getPositiveInteger(

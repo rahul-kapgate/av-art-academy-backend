@@ -1,0 +1,43 @@
+get:
+  tags: [Course Modules]
+  summary: List visible module metadata for a published public course
+  description: No content or enrollment access is granted. Includes enabled modules only, in configured display order.
+  security: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "200":
+      description: Visible modules
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  modules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        moduleId:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        displayOrder:
+                          type: integer
+    "400":
+      description: Invalid course ID
+    "404":
+      description: Course not found or not publicly available

@@ -1,0 +1,532 @@
+{
+  "get": {
+    "tags": [
+      "Coupon Management"
+    ],
+    "summary": "List coupons",
+    "description": "Admin list with usage in current payment environment.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "scheduled",
+            "expired"
+          ]
+        }
+      },
+      {
+        "name": "courseId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "coupons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                            "example": "ART10"
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "nullable": true
+                          },
+                          "discountType": {
+                            "type": "string",
+                            "enum": [
+                              "percentage",
+                              "fixed"
+                            ]
+                          },
+                          "percentageBps": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000,
+                            "nullable": true
+                          },
+                          "fixedDiscountPaise": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "description": "Integer paise as a decimal string",
+                            "nullable": true
+                          },
+                          "maxDiscountPaise": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "description": "Integer paise as a decimal string",
+                            "nullable": true
+                          },
+                          "minPurchasePaise": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "description": "Integer paise as a decimal string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "all_courses",
+                              "selected_courses"
+                            ]
+                          },
+                          "courseIds": {
+                            "type": "array",
+                            "maxItems": 500,
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "totalUsageLimit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647,
+                            "nullable": true
+                          },
+                          "perUserLimit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "validFrom": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "validUntil": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "inactive",
+                              "scheduled",
+                              "expired"
+                            ]
+                          },
+                          "usage": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              "used": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              "remaining": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647,
+                                "nullable": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or ineligible coupon"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "429": {
+        "description": "Too many validation attempts"
+      }
+    }
+  },
+  "post": {
+    "tags": [
+      "Coupon Management"
+    ],
+    "summary": "Create coupon",
+    "description": "Basis points: 1000 = 10%. Set selected course IDs when scope is selected_courses. Expiry is exclusive.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [],
+    "responses": {
+      "201": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "coupon": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                          "example": "ART10"
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "nullable": true
+                        },
+                        "discountType": {
+                          "type": "string",
+                          "enum": [
+                            "percentage",
+                            "fixed"
+                          ]
+                        },
+                        "percentageBps": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "nullable": true
+                        },
+                        "fixedDiscountPaise": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "description": "Integer paise as a decimal string",
+                          "nullable": true
+                        },
+                        "maxDiscountPaise": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "description": "Integer paise as a decimal string",
+                          "nullable": true
+                        },
+                        "minPurchasePaise": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "description": "Integer paise as a decimal string"
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "all_courses",
+                            "selected_courses"
+                          ]
+                        },
+                        "courseIds": {
+                          "type": "array",
+                          "maxItems": 500,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "totalUsageLimit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647,
+                          "nullable": true
+                        },
+                        "perUserLimit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "validFrom": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "validUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "scheduled",
+                            "expired"
+                          ]
+                        },
+                        "usage": {
+                          "type": "object",
+                          "properties": {
+                            "redeemed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "reserved": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "used": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "remaining": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2147483647,
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or ineligible coupon"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      },
+      "429": {
+        "description": "Too many validation attempts"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                "example": "ART10"
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000,
+                "nullable": true
+              },
+              "discountType": {
+                "type": "string",
+                "enum": [
+                  "percentage",
+                  "fixed"
+                ]
+              },
+              "percentageBps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000,
+                "nullable": true
+              },
+              "fixedDiscountPaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as a decimal string",
+                "nullable": true
+              },
+              "maxDiscountPaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as a decimal string",
+                "nullable": true
+              },
+              "minPurchasePaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as a decimal string"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "all_courses",
+                  "selected_courses"
+                ]
+              },
+              "courseIds": {
+                "type": "array",
+                "maxItems": 500,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "totalUsageLimit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "nullable": true
+              },
+              "perUserLimit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "validFrom": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "validUntil": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            },
+            "required": [
+              "code",
+              "discountType"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

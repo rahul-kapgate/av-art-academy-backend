@@ -1,0 +1,756 @@
+{
+  "get": {
+    "tags": [
+      "Enrollment Management"
+    ],
+    "summary": "List enrollments",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "enrollments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "userId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "manual",
+                              "purchase"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "accessStatus": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "pending",
+                              "expired",
+                              "revoked"
+                            ]
+                          },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "enrolledAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "revokedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "course": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "isFree": {
+                                "type": "boolean"
+                              },
+                              "thumbnailUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          },
+                          "student": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "accountStatus": {
+                                "type": "string"
+                              }
+                            },
+                            "nullable": true
+                          },
+                          "orders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "free",
+                                    "manual",
+                                    "purchase"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "collectionMode": {
+                                  "type": "string"
+                                },
+                                "currency": {
+                                  "type": "string"
+                                },
+                                "listPricePaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "saleDiscountPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "manualDiscountPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "couponDiscountPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "finalAmountPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "collectedPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "refundedPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "paidPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "outstandingPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "overpaidPaise": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+$",
+                                  "description": "Integer paise as decimal string"
+                                },
+                                "couponCodeSnapshot": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "confirmedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                },
+                                "paymentStatus": {
+                                  "type": "string"
+                                },
+                                "installments": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "orderId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "installmentNumber": {
+                                        "type": "integer"
+                                      },
+                                      "amountPaise": {
+                                        "type": "string",
+                                        "pattern": "^[0-9]+$",
+                                        "description": "Integer paise as decimal string"
+                                      },
+                                      "dueDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2027-01-15"
+                                      },
+                                      "paidPaise": {
+                                        "type": "string",
+                                        "pattern": "^[0-9]+$",
+                                        "description": "Integer paise as decimal string"
+                                      },
+                                      "outstandingPaise": {
+                                        "type": "string",
+                                        "pattern": "^[0-9]+$",
+                                        "description": "Integer paise as decimal string"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "partially_paid",
+                                          "paid",
+                                          "overdue"
+                                        ]
+                                      },
+                                      "overdue": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    },
+    "parameters": [
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "courseId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "userId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "source",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "free",
+            "manual",
+            "purchase"
+          ]
+        }
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "active",
+            "pending",
+            "expired",
+            "revoked"
+          ]
+        }
+      }
+    ]
+  },
+  "post": {
+    "tags": [
+      "Enrollment Management"
+    ],
+    "summary": "Create manual enrollment",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "201": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "enrollment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "userId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "courseId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "free",
+                            "manual",
+                            "purchase"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "accessStatus": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "pending",
+                            "expired",
+                            "revoked"
+                          ]
+                        },
+                        "startsAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "enrolledAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "revokedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "course": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "slug": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "isFree": {
+                              "type": "boolean"
+                            },
+                            "thumbnailUrl": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "student": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "accountStatus": {
+                              "type": "string"
+                            }
+                          },
+                          "nullable": true
+                        },
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "free",
+                                  "manual",
+                                  "purchase"
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "collectionMode": {
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "listPricePaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "saleDiscountPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "manualDiscountPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "couponDiscountPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "finalAmountPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "collectedPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "refundedPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "paidPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "outstandingPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "overpaidPaise": {
+                                "type": "string",
+                                "pattern": "^[0-9]+$",
+                                "description": "Integer paise as decimal string"
+                              },
+                              "couponCodeSnapshot": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "confirmedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "paymentStatus": {
+                                "type": "string"
+                              },
+                              "installments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "orderId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "installmentNumber": {
+                                      "type": "integer"
+                                    },
+                                    "amountPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "dueDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "example": "2027-01-15"
+                                    },
+                                    "paidPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "outstandingPaise": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]+$",
+                                      "description": "Integer paise as decimal string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "partially_paid",
+                                        "paid",
+                                        "overdue"
+                                      ]
+                                    },
+                                    "overdue": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "courseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "agreedPricePaise": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Integer paise as decimal string"
+              },
+              "negotiationReason": {
+                "type": "string"
+              },
+              "activateAccess": {
+                "type": "boolean"
+              },
+              "installments": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 120,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "amountPaise",
+                    "dueDate"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountPaise": {
+                      "type": "string",
+                      "pattern": "^[0-9]+$",
+                      "description": "Integer paise as decimal string"
+                    },
+                    "dueDate": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2027-01-15"
+                    }
+                  }
+                },
+                "description": "Positive amounts summing to final order amount; order by due date."
+              },
+              "couponCode": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$",
+                "example": "ART10"
+              },
+              "allowCouponStack": {
+                "type": "boolean",
+                "description": "Explicit admin approval to combine negotiated price and coupon"
+              }
+            },
+            "required": [
+              "userId",
+              "courseId",
+              "activateAccess"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "description": "Creates agreed order without recording a payment. Activation is explicitly selected by the admin. Optionally provide an installment schedule. An optional coupon is validated and redeemed atomically; installment totals must reflect the discounted final price.",
+    "parameters": []
+  }
+}

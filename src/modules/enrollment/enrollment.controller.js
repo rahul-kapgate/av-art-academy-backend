@@ -1,0 +1,15 @@
+import * as service from "./enrollment.service.js";
+import * as v from "./enrollment.validation.js";
+const ok=(res,data,status=200)=>res.set("Cache-Control","no-store").status(status).json({success:true,data});
+const id=req=>v.parseId(req.params.id);
+export const list=async(req,res)=>ok(res,await service.listEnrollments(v.parse(v.adminQuery,req.query)));
+export const students=async(req,res)=>ok(res,await service.listStudents(v.parse(v.studentSearch,req.query)));
+export const get=async(req,res)=>ok(res,{enrollment:await service.getEnrollment(id(req))});
+export const create=async(req,res)=>ok(res,{enrollment:await service.manualEnroll(v.parse(v.manualCreate,req.body),req.user.id)},201);
+export const activate=async(req,res)=>{v.parse(v.emptyBody,req.body??{});return ok(res,{enrollment:await service.activate(id(req))});};
+export const revoke=async(req,res)=>ok(res,{enrollment:await service.revoke(id(req),v.parse(v.revokeInput,req.body).reason,req.user.id)});
+export const restore=async(req,res)=>{v.parse(v.emptyBody,req.body??{});return ok(res,{enrollment:await service.restore(id(req))});};
+export const extend=async(req,res)=>ok(res,{enrollment:await service.extend(id(req),v.parse(v.extendInput,req.body).expiresAt)});
+export const free=async(req,res)=>{v.parse(v.emptyBody,req.body??{});const result=await service.freeEnroll(req.user.id,v.parseId(req.params.courseId));return ok(res,result,result.created?201:200);};
+export const mine=async(req,res)=>ok(res,await service.listEnrollments(v.parse(v.studentQuery,req.query),req.user.id));
+export const myCourse=async(req,res)=>ok(res,{enrollment:await service.getMyCourse(req.user.id,v.parseId(req.params.courseId))});

@@ -1,0 +1,1113 @@
+[
+  {
+    "legacyId": 14,
+    "legacyCourseId": 1,
+    "title": "Introduction",
+    "description": null,
+    "createdAt": "2026-04-30T11:12:06.821637Z",
+    "lectures": [
+      {
+        "legacyId": 54,
+        "title": "Introduction of MAH AAC CET",
+        "description": null,
+        "sourceUrl": "https://youtu.be/MZlzDLLL4ZA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:12:58.696540Z",
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "legacyId": 15,
+    "legacyCourseId": 1,
+    "title": "Principal of design",
+    "description": null,
+    "createdAt": "2026-04-30T11:13:59.674527Z",
+    "lectures": [
+      {
+        "legacyId": 55,
+        "title": "Principal of design pt- 1",
+        "description": null,
+        "sourceUrl": "https://youtu.be/B9NqklWdZes",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:14:35.568047Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 56,
+        "title": "Principal of design pt-2",
+        "description": null,
+        "sourceUrl": "https://youtu.be/J8Ss9I_xN_o",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:15:15.400533Z",
+        "displayOrder": 2
+      },
+      {
+        "legacyId": 57,
+        "title": "Principal",
+        "description": null,
+        "sourceUrl": "https://youtu.be/EtgSARyHzzc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:15:53.798878Z",
+        "displayOrder": 3
+      }
+    ]
+  },
+  {
+    "legacyId": 16,
+    "legacyCourseId": 1,
+    "title": "Colour Theory",
+    "description": null,
+    "createdAt": "2026-04-30T11:16:08.114580Z",
+    "lectures": [
+      {
+        "legacyId": 58,
+        "title": "Colour theory pt- 1",
+        "description": null,
+        "sourceUrl": "https://youtu.be/FVJ1u-3HJjQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:16:38.886309Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 59,
+        "title": "Colour Theory pt- 2",
+        "description": null,
+        "sourceUrl": "https://youtu.be/sD5kycO6Z_M",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:17:06.852676Z",
+        "displayOrder": 2
+      }
+    ]
+  },
+  {
+    "legacyId": 17,
+    "legacyCourseId": 1,
+    "title": "Memory Drawing",
+    "description": null,
+    "createdAt": "2026-04-30T11:17:19.250676Z",
+    "lectures": [
+      {
+        "legacyId": 60,
+        "title": "Memory Drawing",
+        "description": null,
+        "sourceUrl": "https://youtu.be/b9i6jT-ei6o",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-04-30T11:17:42.498567Z",
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "legacyId": 18,
+    "legacyCourseId": 1,
+    "title": "Recorded class",
+    "description": null,
+    "createdAt": "2026-05-02T12:58:06.318918Z",
+    "lectures": [
+      {
+        "legacyId": 61,
+        "title": "Recorded class 01-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/UuLAoyEqb94",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-02T12:59:06.343812Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 62,
+        "title": "Recorded class 4-5-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/cBfrpvWHxy0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-05T11:59:59.951757Z",
+        "displayOrder": 2
+      },
+      {
+        "legacyId": 63,
+        "title": "Recorded class 06-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/ZH4TF7zphNQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-12T12:02:44.987585Z",
+        "displayOrder": 3
+      },
+      {
+        "legacyId": 64,
+        "title": "Recorded class 12-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/qd8ZqJwoGmQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-12T12:03:28.602276Z",
+        "displayOrder": 4
+      },
+      {
+        "legacyId": 65,
+        "title": "Recorded class 13-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/yAei6KnAgD0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-13T17:04:00.216431Z",
+        "displayOrder": 5
+      },
+      {
+        "legacyId": 66,
+        "title": "Recorded class 18-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/yfL9lYleKzg",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-19T03:49:20.876255Z",
+        "displayOrder": 6
+      },
+      {
+        "legacyId": 67,
+        "title": "Recorded class 20-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/m4vdNw2lL1U",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-22T03:07:35.542905Z",
+        "displayOrder": 7
+      },
+      {
+        "legacyId": 68,
+        "title": "Recorded class 25-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/7OKoVuSAEW8",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-28T12:57:02.774073Z",
+        "displayOrder": 8
+      },
+      {
+        "legacyId": 69,
+        "title": "Recorded class 27-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/w5HIKUytZeU",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-28T14:59:41.580512Z",
+        "displayOrder": 9
+      },
+      {
+        "legacyId": 71,
+        "title": "Recorded class 01-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/Mp1PAISCQ-0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-02T02:24:40.587667Z",
+        "displayOrder": 10
+      },
+      {
+        "legacyId": 72,
+        "title": "Recorded class 03-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/CSu2JRuGDMA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-05T13:02:04.974725Z",
+        "displayOrder": 11
+      },
+      {
+        "legacyId": 75,
+        "title": "Recorded class 08-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/Z2c6oNRmOxY",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-09T13:01:52.774211Z",
+        "displayOrder": 12
+      },
+      {
+        "legacyId": 77,
+        "title": "Recorded class 10-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/RFgF_k9v8tg",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-11T02:40:56.590399Z",
+        "displayOrder": 13
+      },
+      {
+        "legacyId": 79,
+        "title": "Recorded class 15-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/iF_0T3Dockg",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-16T08:52:57.455173Z",
+        "displayOrder": 14
+      },
+      {
+        "legacyId": 81,
+        "title": "Recorded class 17-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/yMJ58EPzrEI",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-19T04:27:44.035305Z",
+        "displayOrder": 15
+      },
+      {
+        "legacyId": 83,
+        "title": "Recorded class 22-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/4ocx3D3Ajw8",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-23T12:41:42.314146Z",
+        "displayOrder": 16
+      },
+      {
+        "legacyId": 84,
+        "title": "Recorded class 24-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/rCqBqIAb1CY",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-25T04:08:08.146024Z",
+        "displayOrder": 17
+      },
+      {
+        "legacyId": 86,
+        "title": "Recorded class 20-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/q_1LFsjj_kQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-22T09:06:05.714141Z",
+        "displayOrder": 18
+      },
+      {
+        "legacyId": 89,
+        "title": "Recorded class 22-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/3NdniNtoJ4M",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-24T09:54:37.084712Z",
+        "displayOrder": 19
+      },
+      {
+        "legacyId": 92,
+        "title": "Recorded class 27-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/XE4ZR4ScLcI",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-01T10:05:30.787705Z",
+        "displayOrder": 20
+      },
+      {
+        "legacyId": 94,
+        "title": "Recorded class 29-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/O4Da4YZC_Co",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-01T10:06:36.042373Z",
+        "displayOrder": 21
+      },
+      {
+        "legacyId": 103,
+        "title": "Recorded class 03-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/u4-Xfd_iHG0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T07:55:33.111999Z",
+        "displayOrder": 22
+      },
+      {
+        "legacyId": 107,
+        "title": "Recorded class 05-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/P1uTmCWqF5I",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-06T06:20:27.276629Z",
+        "displayOrder": 23
+      },
+      {
+        "legacyId": 111,
+        "title": "Recorded class 12-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/1Uk9CJri-Qs",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-13T10:06:33.408782Z",
+        "displayOrder": 24
+      },
+      {
+        "legacyId": 113,
+        "title": "Recorded class 10-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/Oc2k7umX9VU",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-13T14:26:35.343606Z",
+        "displayOrder": 25
+      },
+      {
+        "legacyId": 115,
+        "title": "Recorded class 17-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/xI62GxsRSK4",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-18T15:45:49.968401Z",
+        "displayOrder": 26
+      },
+      {
+        "legacyId": 117,
+        "title": "Recorded class 19-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/Xm0YaHXRb7o",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-20T03:52:30.297206Z",
+        "displayOrder": 27
+      },
+      {
+        "legacyId": 118,
+        "title": "Recorded class 26-08-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/EIsojAuOrCQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-28T10:50:52.893323Z",
+        "displayOrder": 28
+      },
+      {
+        "legacyId": 119,
+        "title": "Recorded class 02-09-2026  2D",
+        "description": null,
+        "sourceUrl": "https://youtu.be/CvKVNXv35ZU",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-04T06:28:27.660445Z",
+        "displayOrder": 29
+      },
+      {
+        "legacyId": 120,
+        "title": "Recorded class 07-09-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/FSsPLIIFt7E",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-11T08:42:22.122723Z",
+        "displayOrder": 30
+      },
+      {
+        "legacyId": 121,
+        "title": "Recorded class 09-09-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/B-VOh3B2_g4",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-11T08:42:47.172898Z",
+        "displayOrder": 31
+      },
+      {
+        "legacyId": 122,
+        "title": "Recorded class 11-09-2026 2d",
+        "description": null,
+        "sourceUrl": "https://youtu.be/TvMhYb3lrSc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-15T13:03:07.336860Z",
+        "displayOrder": 32
+      },
+      {
+        "legacyId": 125,
+        "title": "Recorded class 14-09-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/7bISJXjP0ho",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-15T13:04:35.491521Z",
+        "displayOrder": 33
+      },
+      {
+        "legacyId": 126,
+        "title": "Recorded class 16-09-2026 Lettering",
+        "description": null,
+        "sourceUrl": "https://youtu.be/-5ABA-rTUe0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-16T18:03:55.213473Z",
+        "displayOrder": 34
+      },
+      {
+        "legacyId": 128,
+        "title": "Recorded class 18-09-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/0qObkSPz-Fo",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-22T03:17:55.466159Z",
+        "displayOrder": 35
+      },
+      {
+        "legacyId": 129,
+        "title": "Recorded class 23-09-2026 still life",
+        "description": null,
+        "sourceUrl": "https://youtu.be/_F-RYGSibOw",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-25T16:35:44.322479Z",
+        "displayOrder": 36
+      },
+      {
+        "legacyId": 131,
+        "title": "Recorded class 05-10-2026 Object Drawing",
+        "description": null,
+        "sourceUrl": "https://youtu.be/KjXe1T8_IEs",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-05T16:42:45.607629Z",
+        "displayOrder": 37
+      },
+      {
+        "legacyId": 134,
+        "title": "Recorded class 07-10-2026 Memory Drawing",
+        "description": null,
+        "sourceUrl": "https://youtu.be/8SSYxEhc2vA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-07T19:42:10.130525Z",
+        "displayOrder": 38
+      },
+      {
+        "legacyId": 135,
+        "title": "Recorded class 12-10-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/cl13hRJSmJU",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-13T17:39:38.558454Z",
+        "displayOrder": 39
+      },
+      {
+        "legacyId": 137,
+        "title": "Recorded class 14-10-2026 2D",
+        "description": null,
+        "sourceUrl": "https://youtu.be/VciP7uOFHqA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-17T08:05:51.008600Z",
+        "displayOrder": 40
+      },
+      {
+        "legacyId": 138,
+        "title": "Recorded class 19-10-2026 2d design",
+        "description": null,
+        "sourceUrl": "https://youtu.be/LY6Z6QCoGDg",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-20T13:09:26.905026Z",
+        "displayOrder": 41
+      },
+      {
+        "legacyId": 139,
+        "title": "Recorded class 21-10-2026 memory",
+        "description": null,
+        "sourceUrl": "https://youtu.be/PjMoz1_ipMA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-25T04:32:42.511250Z",
+        "displayOrder": 42
+      },
+      {
+        "legacyId": 141,
+        "title": "Recorded class 26-10-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/qUaXbzH4_eQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-27T15:51:03.334253Z",
+        "displayOrder": 43
+      },
+      {
+        "legacyId": 142,
+        "title": "Recorded class 02-11-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/DGBg67OjKAU",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-11-05T07:38:18.581764Z",
+        "displayOrder": 44
+      },
+      {
+        "legacyId": 143,
+        "title": "Recorded class 16-11-2026 ( Object)",
+        "description": null,
+        "sourceUrl": "https://youtu.be/to52W56cnKc?si=MGxYVGjWqRghFVzT",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-11-17T19:31:51.299009Z",
+        "displayOrder": 45
+      },
+      {
+        "legacyId": 145,
+        "title": "Recorded class 18-11-2026 Object",
+        "description": null,
+        "sourceUrl": "https://youtu.be/yttmj7zATNo",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-11-23T02:39:26.204336Z",
+        "displayOrder": 46
+      },
+      {
+        "legacyId": 146,
+        "title": "Recorded class 23-11-2026 Object Drawing",
+        "description": null,
+        "sourceUrl": "https://youtu.be/C6EcVsRCF54",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-11-23T20:08:11.574496Z",
+        "displayOrder": 47
+      },
+      {
+        "legacyId": 150,
+        "title": "recorded class 30-11-2026 design",
+        "description": null,
+        "sourceUrl": "https://youtu.be/ZwqMnKTxsHk",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-06T08:51:47.613860Z",
+        "displayOrder": 48
+      },
+      {
+        "legacyId": 151,
+        "title": "Recorded class 14-12-2027 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/3eEKm1E-b_A",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-16T19:44:24.946681Z",
+        "displayOrder": 49
+      },
+      {
+        "legacyId": 152,
+        "title": "Recorded class 16-12-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/jGbrtJ4wLjA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-16T19:47:05.696868Z",
+        "displayOrder": 50
+      },
+      {
+        "legacyId": 154,
+        "title": "Recorded Class 18-12-2026 GK",
+        "description": null,
+        "sourceUrl": "https://youtu.be/MWb9tuF5arw",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-18T19:42:26.721633Z",
+        "displayOrder": 51
+      },
+      {
+        "legacyId": 156,
+        "title": "Recorded lecture 19-12-2026 2D",
+        "description": null,
+        "sourceUrl": "https://youtu.be/z7cUWKndHUE",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-20T16:07:23.783024Z",
+        "displayOrder": 52
+      },
+      {
+        "legacyId": 157,
+        "title": "recorded class 21-12-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/L4z6yer4bpc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-25T09:29:57.817006Z",
+        "displayOrder": 53
+      },
+      {
+        "legacyId": 158,
+        "title": "Recorded class 23-12-2026 MD",
+        "description": null,
+        "sourceUrl": "https://youtu.be/Cz9utk9g3qs",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-25T09:31:05.642072Z",
+        "displayOrder": 54
+      }
+    ]
+  },
+  {
+    "legacyId": 19,
+    "legacyCourseId": 1,
+    "title": "Doubt Session",
+    "description": null,
+    "createdAt": "2026-05-31T02:06:22.497557Z",
+    "lectures": [
+      {
+        "legacyId": 70,
+        "title": "Doubt Session 29-05-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/zMNvup-MC2s",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-05-31T02:06:47.255575Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 73,
+        "title": "Doubt Session 03-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/wDzIc1ilZ44",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-05T13:02:27.215934Z",
+        "displayOrder": 2
+      },
+      {
+        "legacyId": 74,
+        "title": "Doubt Session 05-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/0ZvZTL6WCA8",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-07T04:15:59.382787Z",
+        "displayOrder": 3
+      },
+      {
+        "legacyId": 76,
+        "title": "Doubt Session 10-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/n_SSF5k0IuQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-11T02:40:26.110493Z",
+        "displayOrder": 4
+      },
+      {
+        "legacyId": 78,
+        "title": "Doubt Session 12-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/M1VV1gHbM5U",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-12T17:40:35.821193Z",
+        "displayOrder": 5
+      },
+      {
+        "legacyId": 80,
+        "title": "Doubt Session 15-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/iYO4frh0Gec",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-16T08:54:34.950051Z",
+        "displayOrder": 6
+      },
+      {
+        "legacyId": 85,
+        "title": "Doubt Session 24-06-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/EvjcIlew1NM",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-06-25T04:08:47.522900Z",
+        "displayOrder": 7
+      },
+      {
+        "legacyId": 87,
+        "title": "Doubt Session 20-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/VINXbUCyxJ8",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-22T09:06:27.596419Z",
+        "displayOrder": 8
+      },
+      {
+        "legacyId": 90,
+        "title": "Doubt Session 22-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/BXme4ToixjM",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-24T09:54:59.070650Z",
+        "displayOrder": 9
+      },
+      {
+        "legacyId": 91,
+        "title": "Doubt Session 25-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/rQ_qd_z2uqk",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-29T03:42:42.620815Z",
+        "displayOrder": 10
+      },
+      {
+        "legacyId": 93,
+        "title": "Doubt Session 27-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/3FGsf2z4Mt0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-01T10:06:09.477843Z",
+        "displayOrder": 11
+      },
+      {
+        "legacyId": 95,
+        "title": "Doubt Session 29-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/m7VataRxZzM",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-01T10:07:28.149835Z",
+        "displayOrder": 12
+      },
+      {
+        "legacyId": 96,
+        "title": "Doubt Session 31-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/6MCjGvjjWWA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-01T10:07:54.814292Z",
+        "displayOrder": 13
+      },
+      {
+        "legacyId": 105,
+        "title": "Doubt Session 03-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/QiUOOuU9UCc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T07:57:14.586592Z",
+        "displayOrder": 14
+      },
+      {
+        "legacyId": 109,
+        "title": "Doubt Session 05-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/wyZSrtt-9V8",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-12T11:59:55.652098Z",
+        "displayOrder": 15
+      },
+      {
+        "legacyId": 110,
+        "title": "Doubt Session 07-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/efTej5BMS3A",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-12T12:00:13.762781Z",
+        "displayOrder": 16
+      },
+      {
+        "legacyId": 112,
+        "title": "Doubt Session 12-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/l3x6Qw4y85c",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-13T10:07:29.675972Z",
+        "displayOrder": 17
+      },
+      {
+        "legacyId": 114,
+        "title": "Doubt Session 14-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/uPeb66OKnDo",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-15T12:47:16.402621Z",
+        "displayOrder": 18
+      },
+      {
+        "legacyId": 116,
+        "title": "Doubt Session 17-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/0QkUV_GOyCg",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-18T16:00:05.306772Z",
+        "displayOrder": 19
+      },
+      {
+        "legacyId": 123,
+        "title": "Doubt Session 11-09-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/YIAlGj4Jd5k",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-15T13:03:41.847293Z",
+        "displayOrder": 20
+      },
+      {
+        "legacyId": 124,
+        "title": "Doubt Session 13-09-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/cXEAhr0UgHA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-15T13:04:05.078984Z",
+        "displayOrder": 21
+      },
+      {
+        "legacyId": 130,
+        "title": "Doubt Session 02-10-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/eDpce9uwZOE",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-02T15:45:45.056532Z",
+        "displayOrder": 22
+      },
+      {
+        "legacyId": 132,
+        "title": "Doubt Session 05-10-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/IpQqGvp6y1g",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-06T16:28:51.323495Z",
+        "displayOrder": 23
+      },
+      {
+        "legacyId": 133,
+        "title": "Doubt Session 07-10-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/mrVHvTJOJQY",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-07T19:40:58.425733Z",
+        "displayOrder": 24
+      },
+      {
+        "legacyId": 136,
+        "title": "Doubt Session 12-10-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/9_OXwOO6Pa4",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-13T18:13:10.818306Z",
+        "displayOrder": 25
+      },
+      {
+        "legacyId": 140,
+        "title": "Doubt Session 23-10-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/a53r6exDDYs",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-10-25T16:35:40.381439Z",
+        "displayOrder": 26
+      },
+      {
+        "legacyId": 144,
+        "title": "Doubt session 20-11-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/edPf7Un3Uos",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-11-21T02:17:26.747199Z",
+        "displayOrder": 27
+      },
+      {
+        "legacyId": 148,
+        "title": "doubt session 04-12-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/l2T8YZQDjgc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-05T16:25:50.327104Z",
+        "displayOrder": 28
+      },
+      {
+        "legacyId": 149,
+        "title": "doubt session 27-11-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/fKn1cCad93A",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-05T16:26:40.804034Z",
+        "displayOrder": 29
+      },
+      {
+        "legacyId": 153,
+        "title": "Doubt session 16-12-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/k0dZLXmKndw",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-16T19:48:11.456521Z",
+        "displayOrder": 30
+      },
+      {
+        "legacyId": 155,
+        "title": "doubt session 18-12-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/uI8gVeC_rb0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-12-18T19:54:15.567386Z",
+        "displayOrder": 31
+      }
+    ]
+  },
+  {
+    "legacyId": 20,
+    "legacyCourseId": 27,
+    "title": "Recorded class",
+    "description": null,
+    "createdAt": "2026-07-23T03:14:06.914172Z",
+    "lectures": [
+      {
+        "legacyId": 88,
+        "title": "Recorded class 20-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/q_1LFsjj_kQ",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-07-23T03:14:29.465618Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 97,
+        "title": "Recorded class 22-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/3NdniNtoJ4M?si=YFZIjICQG9vGy7g9",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:31:05.212918Z",
+        "displayOrder": 2
+      },
+      {
+        "legacyId": 99,
+        "title": "Recorded class 27-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/XE4ZR4ScLcI",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:33:20.602809Z",
+        "displayOrder": 3
+      },
+      {
+        "legacyId": 101,
+        "title": "Recorded class 29-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/O4Da4YZC_Co",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:34:11.926386Z",
+        "displayOrder": 4
+      },
+      {
+        "legacyId": 104,
+        "title": "Recorded class 03-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/u4-Xfd_iHG0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T07:56:21.666244Z",
+        "displayOrder": 5
+      },
+      {
+        "legacyId": 108,
+        "title": "Recorded class 05-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/P1uTmCWqF5I",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-07T08:54:23.597056Z",
+        "displayOrder": 6
+      }
+    ]
+  },
+  {
+    "legacyId": 21,
+    "legacyCourseId": 27,
+    "title": "Doubt Session",
+    "description": null,
+    "createdAt": "2026-08-04T02:32:19.711236Z",
+    "lectures": [
+      {
+        "legacyId": 98,
+        "title": "Doubt Session 25-072026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/rQ_qd_z2uqk",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:32:43.864539Z",
+        "displayOrder": 1
+      },
+      {
+        "legacyId": 100,
+        "title": "Doubt Session 27-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/3FGsf2z4Mt0",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:33:43.809180Z",
+        "displayOrder": 2
+      },
+      {
+        "legacyId": 102,
+        "title": "Doubt Session 31-07-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/6MCjGvjjWWA",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T02:35:17.442496Z",
+        "displayOrder": 3
+      },
+      {
+        "legacyId": 106,
+        "title": "Doubt Session 03-08-2026",
+        "description": null,
+        "sourceUrl": "https://youtu.be/QiUOOuU9UCc",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-08-04T07:57:33.911824Z",
+        "displayOrder": 4
+      }
+    ]
+  },
+  {
+    "legacyId": 22,
+    "legacyCourseId": 1,
+    "title": "Video lectures",
+    "description": null,
+    "createdAt": "2026-09-17T01:53:34.643775Z",
+    "lectures": [
+      {
+        "legacyId": 127,
+        "title": "Memory Drawing competition 1",
+        "description": null,
+        "sourceUrl": "https://youtu.be/v7TL5nwzjGs",
+        "durationSeconds": null,
+        "isFreePreview": false,
+        "createdAt": "2026-09-17T01:54:13.116960Z",
+        "displayOrder": 1
+      }
+    ]
+  }
+]

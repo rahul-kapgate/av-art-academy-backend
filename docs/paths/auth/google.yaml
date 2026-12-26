@@ -47,3 +47,32 @@ post:
 
     "429":
       description: Too many authentication attempts
+
+    "409":
+      description: Account pending deletion after successful credential verification (or Google account conflict).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              code:
+                type: string
+                example: ACCOUNT_PENDING_DELETION
+              message:
+                type: string
+              data:
+                type: object
+                properties:
+                  deletionScheduledAt:
+                    type: string
+                    format: date-time
+                  recoveryToken:
+                    type: string
+                  recoveryTokenExpiresIn:
+                    type: integer
+                    example: 600
+    "403":
+      description: The account recovery period has ended.

@@ -1,5 +1,5 @@
 import { db } from "../../../config/database.js";
-import { and, desc, eq, ilike, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, like, or, sql } from "drizzle-orm";
 import { courses, courseDetails, users } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
@@ -7,7 +7,7 @@ const courseFields = fields(courses);
 const detailFields = fields(courseDetails);
 const courseUpdateFields = [
   "title", "shortDescription", "thumbnailPath", "thumbnailFileId", "thumbnailUrl",
-  "visibility", "isFree", "priceAmount", "salePriceAmount", "currency",
+  "visibility", "displayOrder", "isFree", "priceAmount", "salePriceAmount", "currency",
   "accessType", "accessDurationDays", "accessEndAt",
 ];
 const detailUpdateFields = [
@@ -34,13 +34,13 @@ export const findCourseSlugs = async (baseSlug, client) => {
 
 export const createCourse = async ({
   title, slug, shortDescription, thumbnailPath, thumbnailFileId, thumbnailUrl,
-  visibility, isFree, priceAmount, salePriceAmount, currency,
+  visibility, displayOrder, isFree, priceAmount, salePriceAmount, currency,
   accessType, accessDurationDays, accessEndAt, createdBy,
 }, client) => {
   const [course] = await client.insert(courses).values({
     title, slug, shortDescription: shortDescription ?? null, thumbnailPath: thumbnailPath ?? null,
     thumbnailFileId: thumbnailFileId ?? null, thumbnailUrl: thumbnailUrl ?? null,
-    status: "draft", visibility, isFree, priceAmount, salePriceAmount: salePriceAmount ?? null,
+    status: "draft", visibility, displayOrder: displayOrder ?? null, isFree, priceAmount, salePriceAmount: salePriceAmount ?? null,
     currency, accessType, accessDurationDays: accessDurationDays ?? null,
     accessEndAt: accessEndAt ? new Date(accessEndAt) : null, createdBy,
   }).returning(courseFields);
@@ -84,7 +84,7 @@ export const updateCourse = async (courseId, input, client) => {
 
 export const getCourseForPublish = async (courseId, client) => {
   const [course] = await client.select(fields(courses, "id", "title", "slug", "short_description",
-    "thumbnail_path", "thumbnail_file_id", "thumbnail_url", "status", "visibility", "is_free",
+    "thumbnail_path", "thumbnail_file_id", "thumbnail_url", "status", "visibility", "display_order", "is_free",
     "price_amount", "sale_price_amount", "currency", "access_type", "access_duration_days",
     "access_end_at", "published_at", "archived_at"))
     .from(courses).where(eq(courses.id, courseId)).for("update");
@@ -108,7 +108,7 @@ export const archiveCourse = async (courseId, client) => {
   const [course] = await client.update(courses).set({
     status: "archived", archivedAt: sql`NOW()`, updatedAt: sql`NOW()`,
   }).where(eq(courses.id, courseId)).returning(fields(courses, "id", "title", "slug", "status",
-    "visibility", "published_at", "archived_at", "updated_at"));
+    "visibility", "display_order", "published_at", "archived_at", "updated_at"));
   return course ?? null;
 };
 
@@ -125,7 +125,8 @@ export const listAdminCourses = async ({ page, limit, status, search }) => {
     ...courseFields, ...fields(courseDetails, "category", "banner_url"), ...creatorFields,
   }).from(courses).leftJoin(courseDetails, eq(courseDetails.courseId, courses.id))
     .innerJoin(users, eq(users.id, courses.createdBy)).where(condition)
-    .orderBy(desc(courses.createdAt)).limit(limit).offset(offset);
+    .orderBy(sql`${courses.displayOrder} ASC NULLS LAST`, desc(courses.createdAt), asc(courses.id))
+    .limit(limit).offset(offset);
   return { courses: rows, total: count.total };
 };
 

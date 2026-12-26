@@ -184,3 +184,21 @@ export const sendPasswordChangedEmail =
 
     return data;
   };
+
+export async function sendAccountDeletionOtpEmail({ email, otp, requestId }) {
+  const { error } = await resend.emails.send({
+    from: env.resendFromEmail, to: [email],
+    subject: "Confirm your AV Art Academy account deletion",
+    text: `Your account deletion OTP is ${otp}. It expires in ${env.otpExpiryMinutes} minutes. Do not share it. If you did not request deletion, ignore this email.`,
+  }, { idempotencyKey: `account-deletion-otp/${requestId}` });
+  if (error) throw new Error("Failed to send account deletion OTP");
+}
+
+export async function sendAccountDeletionNotice({ email, requestId, deletionScheduledAt }) {
+  const { error } = await resend.emails.send({
+    from: env.resendFromEmail, to: [email],
+    subject: "AV Art Academy account deletion scheduled",
+    text: `Your account is scheduled for permanent deletion after ${deletionScheduledAt.toISOString()}. Sign in before this deadline and cancel deletion if you wish to keep your account.`,
+  }, { idempotencyKey: `account-deletion-scheduled/${requestId}` });
+  if (error) throw new Error("Failed to send account deletion confirmation");
+}

@@ -1,0 +1,64 @@
+Module:
+  type: object
+  required: [id, name, slug, displayOrder]
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+      example: Resources
+    slug:
+      type: string
+      example: resources
+    displayOrder:
+      type: integer
+      minimum: 1
+
+ModuleSelection:
+  type: object
+  required: [moduleId, isEnabled, displayOrder]
+  properties:
+    moduleId:
+      type: string
+      format: uuid
+    isEnabled:
+      type: boolean
+    displayOrder:
+      type: integer
+      minimum: 1
+
+CourseModule:
+  allOf:
+    - $ref: '#/ModuleSelection'
+    - type: object
+      properties:
+        name:
+          type: string
+          example: Resources
+        slug:
+          type: string
+          example: resources
+
+CourseConfiguration:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        course:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+        modules:
+          type: array
+          items:
+            $ref: '#/CourseModule'

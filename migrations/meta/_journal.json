@@ -15,6 +15,76 @@
       "when": 1798106014141,
       "tag": "0001_seed_roles_and_secure_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798200095194,
+      "tag": "0002_course_display_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798202510412,
+      "tag": "0003_account_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798203504605,
+      "tag": "0004_course_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798209431849,
+      "tag": "0005_shared_resources",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798212170161,
+      "tag": "0006_mock_question_bank",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798213607149,
+      "tag": "0007_imagekit_media_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798221244411,
+      "tag": "0008_pyq_papers",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798223636339,
+      "tag": "0009_video_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798261712611,
+      "tag": "0010_enrollment_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798262432017,
+      "tag": "0011_offline_payment_reference",
+      "breakpoints": true
     }
   ]
 }

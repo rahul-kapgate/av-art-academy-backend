@@ -38,7 +38,7 @@ export const authenticate = async (req, res, next) => {
   const [session] = await db.select({
     ...fields(userSessions, "session_id", "user_id", "device_id", "device_name",
       "platform", "expires_at", "revoked_at"),
-    ...fields(users, "name", "email", "mobile", "profile_picture", "password_changed_at"),
+    ...fields(users, "name", "email", "mobile", "profile_picture", "password_changed_at", "account_status"),
     role_id: roles.id,
     role_name: roles.name,
     role_slug: roles.slug,
@@ -50,6 +50,7 @@ export const authenticate = async (req, res, next) => {
   if (
     !session ||
     session.revoked_at ||
+    session.account_status !== "active" ||
     new Date(session.expires_at).getTime() <= Date.now()
   ) {
     throw invalidSession();

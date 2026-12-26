@@ -3,7 +3,7 @@ import { users, roles } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
 const googleUserFields = fields(users, "id", "name", "email", "mobile", "profile_picture",
-  "google_id", "auth_provider", "password_hash", "password_changed_at");
+  "google_id", "auth_provider", "password_hash", "password_changed_at", "account_status", "deletion_requested_at", "deletion_scheduled_at");
 
 export const findUserByGoogleIdForUpdate = async (googleId, client) => {
   const [user] = await client.select(googleUserFields).from(users)

@@ -1,0 +1,26 @@
+post:
+  tags: [Authentication]
+  summary: Cancel scheduled account deletion
+  description: Sign in using the original login method first. A pending account returns HTTP 409 with a short-lived recovery token instead of a session. Submit that token here before the deletion deadline, then sign in again.
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [recoveryToken]
+          properties:
+            recoveryToken:
+              type: string
+  responses:
+    "200":
+      description: Account reactivated; sign in again
+    "400":
+      description: Invalid request body
+    "401":
+      description: Invalid or expired recovery token
+    "409":
+      description: Recovery no longer available
+    "429":
+      description: Too many requests

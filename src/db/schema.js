@@ -1,4 +1,4 @@
-import { pgTable, index, foreignKey, check, uuid, varchar, text, timestamp, integer, unique, uniqueIndex, inet, boolean, bigint, char, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, check, uuid, varchar, text, timestamp, integer, unique, uniqueIndex, inet, boolean, bigint, char, jsonb, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -14,6 +14,7 @@ export const otpVerifications = pgTable("otp_verifications", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	userId: uuid("user_id"),
 }, (table) => [
+	index("idx_otp_account_deletion_user").on(table.userId, table.createdAt).where(sql`purpose = 'account_deletion'`),
 	index("idx_otp_forgot_password_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((purpose)::text = 'forgot_password'::text)`),
 	foreignKey({
 			columns: [table.pendingUserId],
@@ -26,7 +27,7 @@ export const otpVerifications = pgTable("otp_verifications", {
 			name: "fk_otp_user"
 		}).onDelete("cascade"),
 	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
-	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying])::text[])`),
+	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying])::text[])`),
 ]).enableRLS();
 
 export const pendingUsers = pgTable("pending_users", {
@@ -103,12 +104,17 @@ export const users = pgTable("users", {
 	passwordHash: text("password_hash"),
 	passwordChangedAt: timestamp("password_changed_at", { withTimezone: true, mode: 'date' }),
 	roleId: uuid("role_id").notNull(),
+	accountStatus: varchar("account_status", { length: 20 }).default("active").notNull(),
+	deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true, mode: "date" }),
+	deletionScheduledAt: timestamp("deletion_scheduled_at", { withTimezone: true, mode: "date" }),
 }, (table) => [
 	foreignKey({
 			columns: [table.roleId],
 			foreignColumns: [roles.id],
 			name: "fk_users_role"
 		}),
+	index("idx_users_due_deletion").on(table.deletionScheduledAt).where(sql`account_status = 'pending_deletion'`),
+	check("users_account_deletion_check", sql`(account_status = 'active' AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
 	unique("users_email_unique").on(table.email),
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),
@@ -132,6 +138,7 @@ export const courses = pgTable("courses", {
 	shortDescription: varchar("short_description", { length: 500 }),
 	thumbnailPath: text("thumbnail_path"),
 	status: varchar({ length: 20 }).default('draft').notNull(),
+	displayOrder: integer("display_order"),
 	visibility: varchar({ length: 20 }).default('public').notNull(),
 	isFree: boolean("is_free").default(false).notNull(),
 	// Preserve PostgreSQL bigint precision.
@@ -164,6 +171,7 @@ export const courses = pgTable("courses", {
 	unique("courses_slug_unique").on(table.slug),
 	check("courses_access_configuration_check", sql`(((access_type)::text = 'lifetime'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NULL)) OR (((access_type)::text = 'duration'::text) AND (access_duration_days IS NOT NULL) AND (access_duration_days > 0) AND (access_end_at IS NULL)) OR (((access_type)::text = 'fixed_date'::text) AND (access_duration_days IS NULL) AND (access_end_at IS NOT NULL))`),
 	check("courses_access_type_check", sql`(access_type)::text = ANY ((ARRAY['lifetime'::character varying, 'duration'::character varying, 'fixed_date'::character varying])::text[])`),
+	check("courses_display_order_check", sql`display_order IS NULL OR display_order > 0`),
 	check("courses_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
 	check("courses_free_paid_price_check", sql`((is_free = true) AND (price_amount = 0) AND (sale_price_amount IS NULL)) OR ((is_free = false) AND (price_amount > 0))`),
 	check("courses_price_non_negative_check", sql`price_amount >= 0`),
@@ -207,4 +215,489 @@ export const courseDetails = pgTable("course_details", {
 	check("course_details_highlights_array_check", sql`jsonb_typeof(course_highlights) = 'array'::text`),
 	check("course_details_includes_array_check", sql`jsonb_typeof(course_includes) = 'array'::text`),
 	check("course_details_learning_array_check", sql`jsonb_typeof(what_you_will_learn) = 'array'::text`),
+]).enableRLS();
+
+export const modules = pgTable("modules", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	slug: varchar({ length: 100 }).notNull(),
+	displayOrder: integer("display_order").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	unique("modules_slug_unique").on(table.slug),
+	check("modules_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+	check("modules_display_order_check", sql`display_order > 0`),
+]).enableRLS();
+
+export const courseModules = pgTable("course_modules", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	moduleId: uuid("module_id").notNull(),
+	isEnabled: boolean("is_enabled").default(false).notNull(),
+	displayOrder: integer("display_order").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_modules_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.moduleId], foreignColumns: [modules.id], name: "fk_course_modules_module" }).onDelete("restrict"),
+	unique("course_modules_course_module_unique").on(table.courseId, table.moduleId),
+	index("idx_course_modules_module").on(table.moduleId),
+	index("idx_course_modules_enabled_order").on(table.courseId, table.displayOrder).where(sql`is_enabled = true`),
+	check("course_modules_display_order_check", sql`display_order > 0`),
+]).enableRLS();
+
+export const resources = pgTable("resources", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	title: varchar({ length: 180 }).notNull(),
+	description: text(),
+	resourceType: varchar("resource_type", { length: 20 }).notNull(),
+	status: varchar({ length: 20 }).default("draft").notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }),
+	storageBucket: varchar("storage_bucket", { length: 255 }),
+	objectKey: text("object_key"),
+	imagekitFileId: text("imagekit_file_id"),
+	imageUrl: text("image_url"),
+	fileName: varchar("file_name", { length: 255 }),
+	fileSize: integer("file_size"),
+	mimeType: varchar("mime_type", { length: 100 }),
+	externalUrl: text("external_url"),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "fk_resources_created_by" }).onDelete("set null"),
+	index("idx_resources_status").on(table.status, table.createdAt),
+	unique("resources_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	check("resources_type_check", sql`resource_type IN ('pdf', 'image', 'link')`),
+	check("resources_status_check", sql`status IN ('draft', 'published', 'archived')`),
+	check("resources_file_size_check", sql`file_size IS NULL OR file_size > 0`),
+	check("resources_location_check", sql`
+		(resource_type = 'link' AND external_url IS NOT NULL AND storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+		OR (resource_type IN ('pdf', 'image') AND external_url IS NULL AND (
+			(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+			OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND mime_type IS NOT NULL)
+		))
+	`),
+	check("resources_publish_check", sql`status <> 'published' OR resource_type = 'link' OR object_key IS NOT NULL`),
+	check("resources_imagekit_metadata_check", sql`
+		(storage_provider IS NOT DISTINCT FROM 'imagekit' AND resource_type = 'image' AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL)
+		OR (storage_provider IS DISTINCT FROM 'imagekit' AND imagekit_file_id IS NULL AND image_url IS NULL)
+	`),
+]).enableRLS();
+
+export const courseResources = pgTable("course_resources", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	resourceId: uuid("resource_id").notNull(),
+	displayOrder: integer("display_order").notNull(),
+	isFree: boolean("is_free").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_resources_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.resourceId], foreignColumns: [resources.id], name: "fk_course_resources_resource" }).onDelete("restrict"),
+	unique("course_resources_course_resource_unique").on(table.courseId, table.resourceId),
+	index("idx_course_resources_resource").on(table.resourceId),
+	index("idx_course_resources_order").on(table.courseId, table.displayOrder),
+	check("course_resources_order_check", sql`display_order > 0`),
+]).enableRLS();
+
+// Durable deletion queue: old objects and failed uploads are retried independently
+// of committed database updates.
+export const storageCleanupJobs = pgTable("storage_cleanup_jobs", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }).notNull(),
+	storageBucket: varchar("storage_bucket", { length: 255 }).notNull(),
+	objectKey: text("object_key").notNull(),
+	availableAt: timestamp("available_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	attempts: integer().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	unique("storage_cleanup_location_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	index("idx_storage_cleanup_due").on(table.availableAt),
+	check("storage_cleanup_attempts_check", sql`attempts >= 0`),
+]).enableRLS();
+
+export const mockQuestionBanks = pgTable("mock_question_banks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: varchar({ length: 180 }).notNull(),
+	description: text(),
+	status: varchar({ length: 20 }).default("active").notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "fk_mock_banks_created_by" }).onDelete("set null"),
+	uniqueIndex("mock_banks_name_unique").on(sql`lower(${table.name})`),
+	check("mock_banks_status_check", sql`status IN ('active', 'archived')`),
+]).enableRLS();
+
+export const mockQuestions = pgTable("mock_questions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	bankId: uuid("bank_id").notNull(),
+	questionText: text("question_text").notNull(),
+	questionHash: char("question_hash", { length: 64 }).notNull(),
+	options: jsonb().notNull(),
+	correctOptionId: integer("correct_option_id").notNull(),
+	difficulty: varchar({ length: 20 }).notNull(),
+	explanation: text(),
+	status: varchar({ length: 20 }).default("draft").notNull(),
+	storageProvider: varchar("storage_provider", { length: 40 }),
+	storageBucket: varchar("storage_bucket", { length: 255 }),
+	objectKey: text("object_key"),
+	imagekitFileId: text("imagekit_file_id"),
+	imageUrl: text("image_url"),
+	fileName: varchar("file_name", { length: 255 }),
+	fileSize: integer("file_size"),
+	mimeType: varchar("mime_type", { length: 100 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.bankId], foreignColumns: [mockQuestionBanks.id], name: "fk_mock_questions_bank" }).onDelete("restrict"),
+	unique("mock_questions_bank_hash_unique").on(table.bankId, table.questionHash),
+	unique("mock_questions_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	index("idx_mock_questions_bank_status_difficulty").on(table.bankId, table.status, table.difficulty),
+	check("mock_questions_difficulty_check", sql`difficulty IN ('easy', 'medium', 'hard')`),
+	check("mock_questions_status_check", sql`status IN ('draft', 'published', 'archived')`),
+	check("mock_questions_options_check", sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+	check("mock_questions_image_check", sql`
+		(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+		OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size > 0 AND mime_type IN ('image/jpeg', 'image/png', 'image/webp') AND mime_type IS NOT NULL)
+	`),
+	check("mock_questions_imagekit_metadata_check", sql`
+		(storage_provider IS NOT DISTINCT FROM 'imagekit' AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL)
+		OR (storage_provider IS DISTINCT FROM 'imagekit' AND imagekit_file_id IS NULL AND image_url IS NULL)
+	`),
+]).enableRLS();
+
+export const courseMockBanks = pgTable("course_mock_banks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	courseId: uuid("course_id").notNull(),
+	bankId: uuid("bank_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.courseId], foreignColumns: [courses.id], name: "fk_course_mock_banks_course" }).onDelete("cascade"),
+	foreignKey({ columns: [table.bankId], foreignColumns: [mockQuestionBanks.id], name: "fk_course_mock_banks_bank" }).onDelete("restrict"),
+	unique("course_mock_banks_course_unique").on(table.courseId),
+	index("idx_course_mock_banks_bank").on(table.bankId),
+]).enableRLS();
+
+export const pyqPapers = pgTable("pyq_papers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: varchar({length:180}).notNull(),
+  year: integer().notNull(),
+  examDay: integer("exam_day"),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  status: varchar({length:20}).default("draft").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_pyq_papers_creator"}).onDelete("set null"),
+  index("idx_pyq_papers_year").on(t.year,t.examDay),
+  check("pyq_papers_config_check",sql`year BETWEEN 1900 AND 2200 AND (exam_day IS NULL OR exam_day BETWEEN 1 AND 31) AND total_questions BETWEEN 1 AND 500 AND duration_minutes BETWEEN 1 AND 600`),
+  check("pyq_papers_status_check",sql`status IN ('draft','published','archived')`),
+]).enableRLS();
+
+export const pyqQuestions = pgTable("pyq_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  paperId: uuid("paper_id").notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  marks: integer().default(1).notNull(),
+  explanation: text(),
+  displayOrder: integer("display_order").notNull(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  imagekitFileId: text("imagekit_file_id"),
+  imageUrl: text("image_url"),
+  fileName: varchar("file_name",{length:255}),
+  fileSize: integer("file_size"),
+  mimeType: varchar("mime_type",{length:100}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_pyq_questions_paper"}).onDelete("restrict"),
+  unique("pyq_questions_order_unique").on(t.paperId,t.displayOrder),
+  unique("pyq_questions_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey),
+  check("pyq_questions_fields_check",sql`difficulty IN ('easy','medium','hard') AND marks BETWEEN 1 AND 100 AND display_order > 0`),
+  check("pyq_questions_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+  check("pyq_questions_image_check",sql`
+    (storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND imagekit_file_id IS NULL AND image_url IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+    OR (storage_provider IS NOT DISTINCT FROM 'imagekit' AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size BETWEEN 1 AND 5242880 AND mime_type IS NOT NULL AND mime_type IN ('image/jpeg','image/png','image/webp'))
+  `),
+]).enableRLS();
+
+export const coursePyqPapers = pgTable("course_pyq_papers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  paperId: uuid("paper_id").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_pyq_papers_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_course_pyq_papers_paper"}).onDelete("restrict"),
+  unique("course_pyq_papers_unique").on(t.courseId,t.paperId),
+  index("idx_course_pyq_papers_order").on(t.courseId,t.displayOrder),
+  index("idx_course_pyq_papers_paper").on(t.paperId),
+  check("course_pyq_papers_order_check",sql`display_order > 0`),
+]).enableRLS();
+
+export const videoSections = pgTable("video_sections", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  status: varchar({length:20}).default("draft").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_video_sections_creator"}).onDelete("set null"),
+  check("video_sections_status_check",sql`status IN ('draft','published','archived')`),
+]).enableRLS();
+
+export const videoLectures = pgTable("video_lectures", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  sectionId: uuid("section_id").notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  videoProvider: varchar("video_provider",{length:40}).default("youtube").notNull(),
+  videoId: text("video_id").notNull(),
+  durationSeconds: integer("duration_seconds"),
+  isFreePreview: boolean("is_free_preview").default(false).notNull(),
+  status: varchar({length:20}).default("draft").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  imagekitFileId: text("imagekit_file_id"),
+  imageUrl: text("image_url"),
+  fileName: varchar("file_name",{length:255}),
+  fileSize: integer("file_size"),
+  mimeType: varchar("mime_type",{length:100}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.sectionId],foreignColumns:[videoSections.id],name:"fk_video_lectures_section"}).onDelete("restrict"),
+  unique("video_lectures_order_unique").on(t.sectionId,t.displayOrder),
+  unique("video_lectures_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey),
+  check("video_lectures_fields_check",sql`display_order > 0 AND (duration_seconds IS NULL OR duration_seconds > 0) AND status IN ('draft','published','archived') AND length(video_provider) > 0 AND length(video_id) > 0`),
+  check("video_lectures_image_check",sql`
+    (storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL AND imagekit_file_id IS NULL AND image_url IS NULL AND file_name IS NULL AND file_size IS NULL AND mime_type IS NULL)
+    OR (storage_provider IS NOT DISTINCT FROM 'imagekit' AND storage_bucket IS NOT NULL AND object_key IS NOT NULL AND imagekit_file_id IS NOT NULL AND image_url IS NOT NULL AND file_name IS NOT NULL AND file_size IS NOT NULL AND file_size BETWEEN 1 AND 5242880 AND mime_type IS NOT NULL AND mime_type IN ('image/jpeg','image/png','image/webp'))
+  `),
+]).enableRLS();
+
+export const courseVideoSections = pgTable("course_video_sections", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  sectionId: uuid("section_id").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_video_sections_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.sectionId],foreignColumns:[videoSections.id],name:"fk_course_video_sections_section"}).onDelete("restrict"),
+  unique("course_video_sections_unique").on(t.courseId,t.sectionId),
+  index("idx_course_video_sections_order").on(t.courseId,t.displayOrder),
+  index("idx_course_video_sections_section").on(t.sectionId),
+  check("course_video_sections_order_check",sql`display_order > 0`),
+]).enableRLS();
+
+// Enrollment is an entitlement, not a payment record. Expiry is derived from dates.
+export const courseEnrollments = pgTable("course_enrollments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  source: varchar({length:20}).notNull(),
+  status: varchar({length:20}).default("pending").notNull(),
+  enrolledAt: timestamp("enrolled_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  startsAt: timestamp("starts_at",{withTimezone:true,mode:"date"}),
+  expiresAt: timestamp("expires_at",{withTimezone:true,mode:"date"}),
+  enrolledBy: uuid("enrolled_by"),
+  revokedAt: timestamp("revoked_at",{withTimezone:true,mode:"date"}),
+  revokedBy: uuid("revoked_by"),
+  revocationReason: text("revocation_reason"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_enrollment_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_enrollment_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.enrolledBy],foreignColumns:[users.id],name:"fk_enrollment_creator"}).onDelete("set null"),
+  foreignKey({columns:[t.revokedBy],foreignColumns:[users.id],name:"fk_enrollment_revoker"}).onDelete("set null"),
+  unique("enrollment_user_course_unique").on(t.userId,t.courseId),
+  index("idx_enrollment_course_status").on(t.courseId,t.status),
+  index("idx_enrollment_expiry").on(t.expiresAt),
+  check("enrollment_source_check",sql`source IN ('free','manual','purchase')`),
+  check("enrollment_status_check",sql`status IN ('pending','active','revoked')`),
+  check("enrollment_access_check",sql`(status <> 'active' OR starts_at IS NOT NULL) AND (expires_at IS NULL OR (starts_at IS NOT NULL AND expires_at > starts_at))`),
+  check("enrollment_revocation_check",sql`(status = 'revoked' AND revoked_at IS NOT NULL AND revocation_reason IS NOT NULL AND length(trim(revocation_reason)) > 0) OR (status <> 'revoked' AND revoked_at IS NULL AND revoked_by IS NULL AND revocation_reason IS NULL)`),
+]).enableRLS();
+
+// Immutable price snapshot once confirmed. Existing course prices remain in rupees;
+// new enrollment/payment amounts use integer paise (bigint).
+export const enrollmentOrders = pgTable("enrollment_orders", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  enrollmentId: uuid("enrollment_id").notNull(),
+  source: varchar({length:20}).notNull(),
+  collectionMode: varchar("collection_mode",{length:20}).notNull(),
+  environment: varchar({length:10}).notNull(),
+  status: varchar({length:20}).default("pending").notNull(),
+  currency: char({length:3}).default("INR").notNull(),
+  listPricePaise: bigint("list_price_paise",{mode:"bigint"}).notNull(),
+  saleDiscountPaise: bigint("sale_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  manualDiscountPaise: bigint("manual_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  couponDiscountPaise: bigint("coupon_discount_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  finalAmountPaise: bigint("final_amount_paise",{mode:"bigint"}).notNull(),
+  couponCodeSnapshot: varchar("coupon_code_snapshot",{length:50}),
+  couponStackOverride: boolean("coupon_stack_override").default(false).notNull(),
+  negotiationReason: text("negotiation_reason"),
+  createdBy: uuid("created_by"),
+  confirmedAt: timestamp("confirmed_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.enrollmentId],foreignColumns:[courseEnrollments.id],name:"fk_enrollment_order_enrollment"}).onDelete("restrict"),
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_enrollment_order_creator"}).onDelete("set null"),
+  unique("enrollment_order_environment_unique").on(t.id,t.environment),
+  uniqueIndex("enrollment_order_one_pending").on(t.enrollmentId).where(sql`status = 'pending'`),
+  index("idx_enrollment_orders_enrollment").on(t.enrollmentId,t.createdAt),
+  check("enrollment_order_state_check",sql`status IN ('pending','confirmed','cancelled') AND environment IN ('test','live') AND currency = 'INR' AND ((status = 'confirmed') = (confirmed_at IS NOT NULL))`),
+  check("enrollment_order_amount_check",sql`list_price_paise BETWEEN 0 AND 9000000000000 AND sale_discount_paise BETWEEN 0 AND list_price_paise AND manual_discount_paise BETWEEN 0 AND list_price_paise-sale_discount_paise AND coupon_discount_paise BETWEEN 0 AND list_price_paise-sale_discount_paise-manual_discount_paise AND final_amount_paise = list_price_paise-sale_discount_paise-manual_discount_paise-coupon_discount_paise`),
+  check("enrollment_order_source_check",sql`(source = 'free' AND collection_mode = 'free' AND list_price_paise = 0) OR (source = 'manual' AND ((collection_mode = 'free' AND final_amount_paise = 0) OR (collection_mode IN ('full','installments') AND final_amount_paise > 0))) OR (source = 'purchase' AND list_price_paise > 0 AND ((collection_mode = 'full' AND final_amount_paise > 0) OR (collection_mode = 'free' AND final_amount_paise = 0)))`),
+  check("enrollment_order_manual_check",sql`(manual_discount_paise = 0 OR (source = 'manual' AND negotiation_reason IS NOT NULL AND length(trim(negotiation_reason)) > 0)) AND (NOT coupon_stack_override OR (source = 'manual' AND manual_discount_paise > 0 AND coupon_discount_paise > 0)) AND (manual_discount_paise = 0 OR coupon_discount_paise = 0 OR coupon_stack_override)`),
+  check("enrollment_order_coupon_check",sql`(coupon_discount_paise > 0 AND coupon_code_snapshot IS NOT NULL AND length(trim(coupon_code_snapshot)) > 0) OR (coupon_discount_paise = 0 AND coupon_code_snapshot IS NULL)`),
+]).enableRLS();
+
+// Calendar due dates are interpreted in Asia/Kolkata, inclusive of the due day.
+export const installments = pgTable("installments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  orderId: uuid("order_id").notNull(),
+  installmentNumber: integer("installment_number").notNull(),
+  amountPaise: bigint("amount_paise",{mode:"bigint"}).notNull(),
+  dueDate: date("due_date",{mode:"string"}).notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.orderId],foreignColumns:[enrollmentOrders.id],name:"fk_installment_order"}).onDelete("restrict"),
+  unique("installment_order_number_unique").on(t.orderId,t.installmentNumber),
+  unique("installment_id_order_unique").on(t.id,t.orderId),
+  index("idx_installment_due").on(t.dueDate),
+  check("installment_amount_check",sql`installment_number > 0 AND amount_paise BETWEEN 1 AND 9000000000000`),
+]).enableRLS();
+
+// One collection intent/receipt per row; refunds are separate linked ledger entries.
+// No card details, UPI credentials or raw webhook payloads are retained.
+export const payments = pgTable("payments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  orderId: uuid("order_id").notNull(),
+  installmentId: uuid("installment_id"),
+  originalPaymentId: uuid("original_payment_id"),
+  environment: varchar({length:10}).notNull(),
+  transactionType: varchar("transaction_type",{length:20}).default("collection").notNull(),
+  provider: varchar({length:20}).notNull(),
+  method: varchar({length:20}),
+  status: varchar({length:20}).default("pending").notNull(),
+  amountPaise: bigint("amount_paise",{mode:"bigint"}).notNull(),
+  currency: char({length:3}).default("INR").notNull(),
+  gatewayOrderId: varchar("gateway_order_id",{length:100}),
+  gatewayPaymentId: varchar("gateway_payment_id",{length:100}),
+  gatewayRefundId: varchar("gateway_refund_id",{length:100}),
+  offlineReference: varchar("offline_reference",{length:180}),
+  recordedBy: uuid("recorded_by"),
+  settledAt: timestamp("settled_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.orderId,t.environment],foreignColumns:[enrollmentOrders.id,enrollmentOrders.environment],name:"fk_payment_order_environment"}).onDelete("restrict"),
+  foreignKey({columns:[t.installmentId,t.orderId],foreignColumns:[installments.id,installments.orderId],name:"fk_payment_installment_order"}).onDelete("restrict"),
+  foreignKey({columns:[t.originalPaymentId,t.orderId],foreignColumns:[t.id,t.orderId],name:"fk_refund_original_payment"}).onDelete("restrict"),
+  foreignKey({columns:[t.recordedBy],foreignColumns:[users.id],name:"fk_payment_recorder"}).onDelete("set null"),
+  unique("payment_id_order_unique").on(t.id,t.orderId),
+  uniqueIndex("payment_gateway_order_unique").on(t.environment,t.gatewayOrderId).where(sql`transaction_type = 'collection' AND gateway_order_id IS NOT NULL`),
+  uniqueIndex("payment_gateway_payment_unique").on(t.environment,t.gatewayPaymentId).where(sql`transaction_type = 'collection' AND gateway_payment_id IS NOT NULL`),
+  uniqueIndex("payment_gateway_refund_unique").on(t.environment,t.gatewayRefundId).where(sql`gateway_refund_id IS NOT NULL`),
+  uniqueIndex("payment_offline_transfer_unique").on(t.environment,sql`upper(trim(${t.offlineReference}))`).where(sql`provider = 'offline' AND transaction_type = 'collection' AND status = 'succeeded' AND method IN ('upi','bank_transfer') AND offline_reference IS NOT NULL`),
+  index("idx_payment_order_status").on(t.orderId,t.status),
+  index("idx_payment_installment").on(t.installmentId),
+  index("idx_payment_original").on(t.originalPaymentId),
+  check("payment_base_check",sql`environment IN ('test','live') AND status IN ('pending','succeeded','failed','cancelled') AND currency = 'INR' AND amount_paise BETWEEN 1 AND 9000000000000 AND ((status = 'succeeded') = (settled_at IS NOT NULL))`),
+  check("payment_kind_check",sql`(transaction_type = 'collection' AND original_payment_id IS NULL AND gateway_refund_id IS NULL) OR (transaction_type = 'refund' AND original_payment_id IS NOT NULL AND original_payment_id <> id AND gateway_order_id IS NULL)`),
+  check("payment_provider_check",sql`(provider = 'offline' AND method IS NOT NULL AND method IN ('cash','upi','bank_transfer','other') AND gateway_order_id IS NULL AND gateway_payment_id IS NULL AND gateway_refund_id IS NULL AND (status <> 'succeeded' OR method NOT IN ('upi','bank_transfer') OR (offline_reference IS NOT NULL AND length(trim(offline_reference)) > 0))) OR (provider = 'razorpay' AND offline_reference IS NULL AND (status <> 'succeeded' OR (transaction_type = 'collection' AND gateway_order_id IS NOT NULL AND gateway_payment_id IS NOT NULL) OR (transaction_type = 'refund' AND gateway_payment_id IS NOT NULL AND gateway_refund_id IS NOT NULL)))`),
+]).enableRLS();
+
+export const coupons = pgTable("coupons", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  code: varchar({length:50}).notNull(),
+  description: text(),
+  discountType: varchar("discount_type",{length:20}).notNull(),
+  percentageBps: integer("percentage_bps"),
+  fixedDiscountPaise: bigint("fixed_discount_paise",{mode:"bigint"}),
+  maxDiscountPaise: bigint("max_discount_paise",{mode:"bigint"}),
+  minPurchasePaise: bigint("min_purchase_paise",{mode:"bigint"}).default(sql`0`).notNull(),
+  scope: varchar({length:20}).default("all_courses").notNull(),
+  totalUsageLimit: integer("total_usage_limit"),
+  perUserLimit: integer("per_user_limit").default(1).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  validFrom: timestamp("valid_from",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  validUntil: timestamp("valid_until",{withTimezone:true,mode:"date"}),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_coupon_creator"}).onDelete("set null"),
+  unique("coupon_code_unique").on(t.code),
+  check("coupon_code_check",sql`code ~ '^[A-Z0-9][A-Z0-9_-]{0,49}$'`),
+  check("coupon_discount_check",sql`(discount_type = 'percentage' AND percentage_bps IS NOT NULL AND percentage_bps BETWEEN 1 AND 10000 AND fixed_discount_paise IS NULL AND (max_discount_paise IS NULL OR max_discount_paise BETWEEN 1 AND 9000000000000)) OR (discount_type = 'fixed' AND fixed_discount_paise IS NOT NULL AND fixed_discount_paise BETWEEN 1 AND 9000000000000 AND percentage_bps IS NULL AND max_discount_paise IS NULL)`),
+  check("coupon_rules_check",sql`scope IN ('all_courses','selected_courses') AND min_purchase_paise BETWEEN 0 AND 9000000000000 AND per_user_limit > 0 AND (total_usage_limit IS NULL OR total_usage_limit > 0) AND (valid_until IS NULL OR valid_until > valid_from)`),
+]).enableRLS();
+
+// Explicit mapping maintains referential integrity for selected-course coupons.
+export const couponCourses = pgTable("coupon_courses", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  couponId: uuid("coupon_id").notNull(),
+  courseId: uuid("course_id").notNull(),
+}, t=>[
+  foreignKey({columns:[t.couponId],foreignColumns:[coupons.id],name:"fk_coupon_course_coupon"}).onDelete("cascade"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_coupon_course_course"}).onDelete("cascade"),
+  unique("coupon_course_unique").on(t.couponId,t.courseId),
+  index("idx_coupon_course_course").on(t.courseId),
+]).enableRLS();
+
+export const couponRedemptions = pgTable("coupon_redemptions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  couponId: uuid("coupon_id").notNull(),
+  orderId: uuid("order_id").notNull(),
+  status: varchar({length:20}).default("reserved").notNull(),
+  reservedUntil: timestamp("reserved_until",{withTimezone:true,mode:"date"}).notNull(),
+  redeemedAt: timestamp("redeemed_at",{withTimezone:true,mode:"date"}),
+  releasedAt: timestamp("released_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.couponId],foreignColumns:[coupons.id],name:"fk_redemption_coupon"}).onDelete("restrict"),
+  foreignKey({columns:[t.orderId],foreignColumns:[enrollmentOrders.id],name:"fk_redemption_order"}).onDelete("restrict"),
+  unique("redemption_order_unique").on(t.orderId),
+  index("idx_redemption_usage").on(t.couponId,t.status,t.reservedUntil),
+  check("redemption_state_check",sql`reserved_until > created_at AND ((status = 'reserved' AND redeemed_at IS NULL AND released_at IS NULL) OR (status = 'redeemed' AND redeemed_at IS NOT NULL AND released_at IS NULL) OR (status = 'released' AND redeemed_at IS NULL AND released_at IS NOT NULL))`),
+]).enableRLS();
+
+export const paymentWebhookEvents = pgTable("payment_webhook_events", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  provider: varchar({length:20}).default("razorpay").notNull(),
+  environment: varchar({length:10}).notNull(),
+  eventId: varchar("event_id",{length:180}).notNull(),
+  eventType: varchar("event_type",{length:100}).notNull(),
+  payloadHash: char("payload_hash",{length:64}).notNull(),
+  status: varchar({length:20}).default("received").notNull(),
+  attempts: integer().default(0).notNull(),
+  receivedAt: timestamp("received_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  processedAt: timestamp("processed_at",{withTimezone:true,mode:"date"}),
+}, t=>[
+  unique("webhook_event_unique").on(t.provider,t.environment,t.eventId),
+  index("idx_webhook_event_state").on(t.status,t.receivedAt),
+  check("webhook_event_check",sql`provider = 'razorpay' AND environment IN ('test','live') AND status IN ('received','processed','failed') AND attempts >= 0 AND payload_hash ~ '^[a-f0-9]{64}$' AND ((status = 'processed') = (processed_at IS NOT NULL))`),
 ]).enableRLS();

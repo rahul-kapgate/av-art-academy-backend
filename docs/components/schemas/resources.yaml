@@ -1,0 +1,241 @@
+{
+  "Resource": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "resourceType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "image",
+          "link"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      },
+      "fileName": {
+        "type": "string",
+        "nullable": true
+      },
+      "fileSize": {
+        "type": "integer",
+        "nullable": true
+      },
+      "mimeType": {
+        "type": "string",
+        "nullable": true
+      },
+      "hasFile": {
+        "type": "boolean"
+      },
+      "externalUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "assignmentCount": {
+        "type": "integer"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "Create": {
+    "type": "object",
+    "required": [
+      "title",
+      "resourceType"
+    ],
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "resourceType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "image",
+          "link"
+        ]
+      },
+      "externalUrl": {
+        "type": "string",
+        "format": "uri"
+      }
+    }
+  },
+  "Update": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      },
+      "externalUrl": {
+        "type": "string",
+        "format": "uri"
+      }
+    }
+  },
+  "Mapping": {
+    "type": "object",
+    "properties": {
+      "resourceId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "isFree": {
+        "type": "boolean"
+      }
+    }
+  },
+  "Assignment": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "resourceType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "image",
+          "link"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      },
+      "fileName": {
+        "type": "string",
+        "nullable": true
+      },
+      "fileSize": {
+        "type": "integer",
+        "nullable": true
+      },
+      "mimeType": {
+        "type": "string",
+        "nullable": true
+      },
+      "hasFile": {
+        "type": "boolean"
+      },
+      "externalUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "assignmentCount": {
+        "type": "integer"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "resourceId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "isFree": {
+        "type": "boolean"
+      },
+      "assignmentId": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  },
+  "PublicResource": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "resourceType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "image",
+          "link"
+        ]
+      },
+      "fileSize": {
+        "type": "integer",
+        "nullable": true
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "isFree": {
+        "type": "boolean"
+      }
+    }
+  }
+}

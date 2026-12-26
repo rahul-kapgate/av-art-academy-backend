@@ -17,6 +17,13 @@ PublicCourseCard:
       type: string
       example: "MAH AAC CET Complete Preparation"
 
+    displayOrder:
+      type: integer
+      nullable: true
+      minimum: 1
+      maximum: 2147483647
+      description: Custom catalog order. Null means automatic ordering.
+
     slug:
       type: string
       example: "mah-aac-cet-complete-preparation"
@@ -72,6 +79,13 @@ PublicCourseDetails:
     title:
       type: string
       example: "MAH AAC CET Complete Preparation"
+
+    displayOrder:
+      type: integer
+      nullable: true
+      minimum: 1
+      maximum: 2147483647
+      description: Custom catalog order. Null means automatic ordering.
 
     slug:
       type: string

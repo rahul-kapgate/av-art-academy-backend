@@ -2,7 +2,41 @@ import { Router } from "express";
 
 import courseAdminRoutes from "../modules/course/admin/course-admin.routes.js";
 
+import { authenticate } from "../middlewares/authenticate.js";
+import { requireRole } from "../middlewares/requireRole.js";
+import { listModules } from "../modules/course/modules/course-modules.controller.js";
+
+import resourceRoutes from "../modules/resources/resource.routes.js";
+
+import questionBankRoutes from "../modules/mock-test/question-bank/question-bank.routes.js";
+
+import pyqRoutes from "../modules/pyq/pyq.routes.js";
+
+import videoRoutes from "../modules/video/video.routes.js";
+
+import {adminEnrollmentRoutes} from "../modules/enrollment/enrollment.routes.js";
+
+import {orderRoutes,installmentRoutes,paymentRoutes} from "../modules/payments/payment.routes.js";
+
+import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
+
+import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
+
 const router = Router();
+router.use("/checkout",adminCheckoutRoutes);
+router.use("/coupons",adminCouponRoutes);
+router.use("/enrollment-orders",orderRoutes);
+router.use("/installments",installmentRoutes);
+router.use("/payments",paymentRoutes);
+router.use("/enrollments",adminEnrollmentRoutes);
+router.use("/videos/sections",videoRoutes);
+router.use("/pyq/papers",pyqRoutes);
+
+router.use("/mock-test/banks", questionBankRoutes);
+
+router.use("/resources", resourceRoutes);
+
+router.get("/modules", authenticate, requireRole("admin"), listModules);
 
 router.use("/courses", courseAdminRoutes);
 
