@@ -110,7 +110,8 @@ export async function publicResources(courseId) {
 export async function publicAccess(courseId,resourceId) {
   const row = await repo.publicResource(courseId,resourceId);
   if (!row) throw missing();
-  // Enrollment does not exist yet. Fail closed for every restricted resource.
+  // Public access is intentionally restricted to free previews. Enrolled
+  // students use the protected Student Learning endpoint.
   if (!row.isFree) throw new AppError("Course enrollment is required.",403);
   return access(row);
 }

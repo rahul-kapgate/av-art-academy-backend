@@ -1,0 +1,99 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Learning"
+    ],
+    "summary": "List assigned published learning resources",
+    "description": "Requires active enrollment and enabled Resources module. Returns metadata only; URLs are issued separately.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "resourceType": {
+                            "type": "string",
+                            "enum": [
+                              "pdf",
+                              "image",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "fileSize": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "mimeType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "displayOrder": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Student role, active enrollment or enabled module required"
+      }
+    }
+  }
+}

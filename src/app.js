@@ -16,6 +16,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import courseRoute from "./routes/course.route.js";
 import {studentEnrollmentRoutes} from "./modules/enrollment/enrollment.routes.js";
 import {checkoutRoutes,razorpayWebhook} from "./modules/checkout/checkout.routes.js";
+import { learningRoutes } from "./modules/learning/learning.routes.js";
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -137,6 +138,7 @@ app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
 app.use("/api/v1/me/enrollments",studentEnrollmentRoutes);
 app.use("/api/v1/checkout",checkoutRoutes);
+app.use("/api/v1/me/courses", learningRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

@@ -58,7 +58,20 @@ tags:
   - name: PYQ Management
     description: Admin-only previous-year papers and shared course assignments
 
+  - name: Student Learning
+    description: Protected student dashboard and resources
+
 paths:
+  /api/v1/me/courses/by-slug/{slug}:
+    $ref: "./paths/learning/course.yaml"
+  /api/v1/me/courses/{courseId}/modules:
+    $ref: "./paths/learning/modules.yaml"
+  /api/v1/me/courses/{courseId}/resources:
+    $ref: "./paths/learning/resources.yaml"
+  /api/v1/me/courses/{courseId}/resources/{resourceId}/access:
+    $ref: "./paths/learning/access.yaml"
+  /api/v1/me/courses/{courseId}/resources/{resourceId}/file:
+    $ref: "./paths/learning/file.yaml"
   /health:
     get:
       tags:

@@ -1,3 +1,5 @@
+import { readBoundedBody } from "./read-bounded-body.js";
+
 // Lazy imports keep the existing auth/course APIs independent from storage setup.
 let sdkPromise;
 function loadSdk() {
@@ -32,7 +34,18 @@ export async function s3Provider(config) {
       ContentLength: bytes.length, CacheControl: "private, no-store",
     })),
     deleteFile: object => send(new sdk.DeleteObjectCommand(location(object))),
-    getSignedUrl: (object, expiresIn) => getSignedUrl(client, new sdk.GetObjectCommand(location(object)), { expiresIn }),
+    getSignedUrl: (object, expiresIn, options) => getSignedUrl(client, new sdk.GetObjectCommand({
+      ...location(object),
+      ...(options?.downloadName ? {
+        ResponseContentDisposition: "attachment; filename*=UTF-8''" + encodeURIComponent(options.downloadName).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16)),
+      } : {}),
+    }), { expiresIn }),
+    async readFile(object, limit) {
+      // Read the exact stored Bucket and Key via the authenticated S3 SDK.
+      // Do not use a presigned browser URL or response-* overrides.
+      const result = await send(new sdk.GetObjectCommand(location(object)));
+      return readBoundedBody(result.Body, limit, result.ContentLength);
+    },
     getFileMetadata: object => send(new sdk.HeadObjectCommand(location(object))),
   };
 }
