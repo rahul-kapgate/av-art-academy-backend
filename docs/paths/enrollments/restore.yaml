@@ -3,7 +3,7 @@
     "tags": [
       "Enrollment Management"
     ],
-    "summary": "Restore revoked manual/free entitlement if validity permits.",
+    "summary": "Restore revoked entitlement if validity permits and any online purchase is fully paid and previously started.",
     "security": [
       {
         "bearerAuth": []

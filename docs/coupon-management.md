@@ -68,7 +68,7 @@ The API reads prices from the database, checks dates and scope, and returns
 listPricePaise, saleDiscountPaise, manualDiscountPaise, couponDiscountPaise,
 finalAmountPaise and estimated:true. Student cannot set their own price.
 It does not reserve or redeem a coupon, create an order, or grant access.
-Student paid checkout (including a 100% discount) is implemented in Phase 5.
+Student paid checkout (including a 100% discount) uses Phase 5 checkout (see razorpay-checkout.md).
 
 ## Apply in admin enrollment
 
@@ -99,7 +99,6 @@ installment schedule is allowed for it.
 The coupon is locked, validated again, and redemption is committed atomically
 with the confirmed manual order, even when access is pending. Failed
 enrollments do not consume usage. Revocation/restore does not alter redemption.
-A redeemed usage remains counted after cancellation of access. Future
-Razorpay reservation/finalization writers must lock the coupon row before
-altering its redemption ledger. Expired reservations do not count; active
-reservations do count. Payment/idempotency/refund workflows come later.
+A redeemed usage remains counted after cancellation of access. Razorpay reservation/finalization writers lock the coupon row before altering
+its redemption ledger. Online checkout holds its coupon slot while the
+order is still payable; see razorpay-checkout.md for pending-order limitations.

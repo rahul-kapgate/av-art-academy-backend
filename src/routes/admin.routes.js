@@ -20,7 +20,10 @@ import {orderRoutes,installmentRoutes,paymentRoutes} from "../modules/payments/p
 
 import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
 
+import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
+
 const router = Router();
+router.use("/checkout",adminCheckoutRoutes);
 router.use("/coupons",adminCouponRoutes);
 router.use("/enrollment-orders",orderRoutes);
 router.use("/installments",installmentRoutes);

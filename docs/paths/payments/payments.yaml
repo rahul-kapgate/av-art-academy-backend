@@ -64,12 +64,8 @@
         "required": false,
         "schema": {
           "type": "string",
-          "enum": [
-            "cash",
-            "upi",
-            "bank_transfer",
-            "other"
-          ]
+          "example": "card",
+          "pattern": "^[a-z_]{1,20}$"
         }
       },
       {
@@ -81,6 +77,32 @@
           "enum": [
             "collection",
             "refund"
+          ]
+        }
+      },
+      {
+        "name": "provider",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "offline",
+            "razorpay"
+          ]
+        }
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "succeeded",
+            "failed",
+            "cancelled"
           ]
         }
       }

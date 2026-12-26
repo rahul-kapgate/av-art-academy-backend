@@ -1,4 +1,4 @@
-# Enrollment APIs — Phases 2–4
+# Enrollment APIs — Phases 2–5
 
 Requires migration `0010_enrollment_foundation.sql` from Phase 1. Phase 3 additionally requires migration `0011_offline_payment_reference.sql`.
 No new npm dependencies or environment variables. Swagger documents
@@ -31,8 +31,8 @@ PATCH /:id/extend accepts {"expiresAt":"2027-12-31T18:29:59Z"}; it only extends
 a started, finite enrollment and leaves its revocation state unchanged.
 Expired active enrollments become active upon extension; revoked ones need
 explicit restoration. Revocation reason is current-state metadata, not an
-immutable event history. Paid-purchase activation requires the later payment
-service; it cannot be activated/restored through these manual actions.
+immutable event history. Pending paid-purchase activation requires verified checkout reconciliation.
+A previously started, fully paid purchase can be restored explicitly by admin, not after refund.
 
 ## Student
 POST /api/v1/courses/:courseId/enroll takes no body and requires a student JWT.
@@ -47,7 +47,7 @@ Free and manual creation serialize per student and course, then commit the
 entitlement and order atomically. Existing accounts pending deletion and
 non-student targets cannot receive access. Order environment is live when
 NODE_ENV=production, test otherwise; use separate databases for production
-and test. Offline receipts are supported in Phase 3; no gateway integration yet.
+and test. Offline receipts are supported in Phase 3; Razorpay checkout is supported in Phase 5 (see razorpay-checkout.md).
 No authorization is attached to content delivery endpoints yet; restricted
 resources retain their existing fail-closed behavior.
-Next: Razorpay, UI and learning-access integration.
+Next: UI and learning-access integration.

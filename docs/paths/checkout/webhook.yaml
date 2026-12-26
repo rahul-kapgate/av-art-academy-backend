@@ -1,0 +1,91 @@
+{
+  "post": {
+    "tags": [
+      "Razorpay Checkout"
+    ],
+    "summary": "Razorpay signed webhook",
+    "description": "Requires exact raw JSON and valid signature from Razorpay. Handles payment.captured, order.paid, payment.failed and refund.processed. Duplicate deliveries are safe.",
+    "security": [],
+    "parameters": [
+      {
+        "name": "X-Razorpay-Signature",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "X-Razorpay-Event-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean"
+                    },
+                    "duplicate": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or signature"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Permission denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict or reconciliation needed"
+      },
+      "429": {
+        "description": "Too many attempts"
+      },
+      "502": {
+        "description": "Gateway unavailable"
+      },
+      "503": {
+        "description": "Gateway not configured"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

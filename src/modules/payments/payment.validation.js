@@ -15,4 +15,4 @@ export const paymentInput=z.strictObject({
 const page={page:z.coerce.number().int().min(1).max(100000).default(1),limit:z.coerce.number().int().min(1).max(100).default(20)};
 const filters={...page,search:z.string().trim().max(200).default(""),courseId:uuid.optional(),orderId:uuid.optional()};
 export const installmentQuery=z.strictObject({...filters,status:z.enum(["pending","partially_paid","paid","overdue"]).optional(),dueFrom:date.optional(),dueTo:date.optional()});
-export const paymentQuery=z.strictObject({...filters,method:z.enum(methods).optional(),transactionType:z.enum(["collection","refund"]).optional()});
+export const paymentQuery=z.strictObject({...filters,method:z.string().trim().regex(/^[a-z_]{1,20}$/).optional(),provider:z.enum(["offline","razorpay"]).optional(),status:z.enum(["pending","succeeded","failed","cancelled"]).optional(),transactionType:z.enum(["collection","refund"]).optional()});

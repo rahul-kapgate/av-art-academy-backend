@@ -33,7 +33,7 @@ export async function listInstallments(query,environment,today){
   return {installments:rows,pagination:pagination(query,total.total)};
 }
 export async function listPayments(query,environment){
-  const where=and(commonWhere(query,environment),query.method?eq(payments.method,query.method):undefined,query.transactionType?eq(payments.transactionType,query.transactionType):undefined);
+  const where=and(commonWhere(query,environment),query.method?eq(payments.method,query.method):undefined,query.provider?eq(payments.provider,query.provider):undefined,query.status?eq(payments.status,query.status):undefined,query.transactionType?eq(payments.transactionType,query.transactionType):undefined);
   const base=fields=>db.select(fields).from(payments).innerJoin(orders,eq(payments.orderId,orders.id)).innerJoin(enrollments,eq(orders.enrollmentId,enrollments.id)).innerJoin(courses,eq(enrollments.courseId,courses.id)).leftJoin(users,eq(enrollments.userId,users.id)).where(where);
   const [total]=await base({total:count()});
   const rows=await base({payment:payments,...context}).orderBy(desc(payments.createdAt),asc(payments.id)).limit(query.limit).offset((query.page-1)*query.limit);

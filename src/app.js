@@ -15,6 +15,7 @@ import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import courseRoute from "./routes/course.route.js";
 import {studentEnrollmentRoutes} from "./modules/enrollment/enrollment.routes.js";
+import {checkoutRoutes,razorpayWebhook} from "./modules/checkout/checkout.routes.js";
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -77,6 +78,9 @@ app.use(
   }),
 );
 
+// Webhook signature covers exact bytes; mount BEFORE JSON parsing.
+app.post("/api/v1/webhooks/razorpay",express.raw({type:"application/json",limit:"256kb"}),razorpayWebhook);
+
 // Body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -132,6 +136,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
 app.use("/api/v1/me/enrollments",studentEnrollmentRoutes);
+app.use("/api/v1/checkout",checkoutRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

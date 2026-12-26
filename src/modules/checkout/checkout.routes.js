@@ -1,0 +1,18 @@
+import {Router} from "express";
+import rateLimit from "express-rate-limit";
+import {authenticate} from "../../middlewares/authenticate.js";
+import {requireRole} from "../../middlewares/requireRole.js";
+import * as v from "./checkout.validation.js";
+import * as s from "./checkout.service.js";
+const ok=(res,data)=>res.set("Cache-Control","no-store").json({success:true,data});
+const studentLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-7",legacyHeaders:false,keyGenerator:req=>req.user.id,message:{success:false,message:"Too many checkout requests. Try again shortly."}});
+export const createCheckoutHandlers=[authenticate,requireRole("user"),studentLimit,async(req,res)=>ok(res,await s.createCheckout(req.user.id,v.parseId(req.params.courseId),v.parse(v.checkoutInput,req.body??{})))];
+export const checkoutRoutes=Router();
+checkoutRoutes.use(authenticate,requireRole("user"));
+checkoutRoutes.post("/verify",studentLimit,async(req,res)=>ok(res,await s.verify(req.user.id,v.parse(v.verifyInput,req.body))));
+checkoutRoutes.get("/:id",async(req,res)=>ok(res,await s.getCheckout(v.parseId(req.params.id),req.user.id)));
+checkoutRoutes.post("/:id/reconcile",studentLimit,async(req,res)=>ok(res,await s.reconcile(v.parseId(req.params.id),req.user.id)));
+export const adminCheckoutRoutes=Router();
+adminCheckoutRoutes.use(authenticate,requireRole("admin"));
+adminCheckoutRoutes.post("/:id/reconcile",async(req,res)=>ok(res,await s.reconcile(v.parseId(req.params.id))));
+export const razorpayWebhook=async(req,res)=>ok(res,await s.handleWebhook(req.body,req.get("x-razorpay-signature"),req.get("x-razorpay-event-id")));

@@ -12,7 +12,10 @@ import {free} from "../../enrollment/enrollment.controller.js";
 
 import {studentCouponHandlers} from "../../coupons/coupon.routes.js";
 
+import {createCheckoutHandlers} from "../../checkout/checkout.routes.js";
+
 const router = Router();
+router.post("/:courseId/checkout",...createCheckoutHandlers);
 router.post("/:courseId/coupon/validate",...studentCouponHandlers);
 router.post("/:courseId/enroll",authenticate,requireRole("user"),free);
 

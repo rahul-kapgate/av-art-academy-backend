@@ -101,7 +101,7 @@ async function lockForChange(tx,id,{requirePublished=true,activeStudent=true}={}
   if(!row||row.userId!==before.userId||row.courseId!==before.courseId)throw conflict("Enrollment changed. Retry.");
   return {row,course};
 }
-// Future paid enrollments must use payment-aware activation, not this phase's admin action.
+// Pending online purchases activate only by verified payment reconciliation.
 async function requireManualOrFree(tx,row){
   if(!["manual","free"].includes(row.source))throw conflict("Paid purchase enrollment requires payment-aware access management.");
   const orders=await repo.listOrders(tx,[row.id]);
@@ -127,7 +127,13 @@ export async function revoke(id,reason,adminId){
 export async function restore(id){
   return db.transaction(async tx=>{
     const {row,course}=await lockForChange(tx,id);
-    await requireManualOrFree(tx,row);
+    if(row.source==="purchase"){
+      const orders=await repo.listOrders(tx,[row.id]);
+      const order=orders.find(o=>o.status==="confirmed"&&o.source==="purchase"&&o.environment===environment());
+      if(!order||!row.startsAt)throw conflict("Reconcile the online payment before restoring access.");
+      const ledger=await repo.listSettledPayments(tx,[order.id]);
+      if(summarizePayments(order.finalAmountPaise,ledger).outstandingPaise>0n)throw conflict("A refunded or unpaid purchase cannot be restored.");
+    }else await requireManualOrFree(tx,row);
     if(row.status!=="revoked")throw conflict("Only revoked enrollment can be restored.");
     const now=new Date();
     if(row.expiresAt&&row.expiresAt<=now)throw conflict("Extend the expired validity before restoring access.");
