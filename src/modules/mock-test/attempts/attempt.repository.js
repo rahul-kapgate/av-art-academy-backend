@@ -8,7 +8,7 @@ import { activeAccess, activeCourseQuery } from "../../learning/learning.reposit
 // Lock in enrollment-writer order (user -> course -> enrollment), then the
 // module mapping. The enrollment row serializes starts and answer writes for
 // this student/course, while other students can take the test concurrently.
-export async function lockEntitlement(tx, userId, courseId, clock) {
+export async function lockEntitlement(tx, userId, courseId, clock, moduleSlug = "mock-tests") {
   await tx.select({id:users.id}).from(users).where(eq(users.id,userId)).for("share");
   await tx.select({id:courses.id}).from(courses).where(eq(courses.id,courseId)).for("share");
   const [enrollment] = await activeCourseQuery(tx, {id:courseEnrollments.id, expiresAt:courseEnrollments.expiresAt})
@@ -16,7 +16,7 @@ export async function lockEntitlement(tx, userId, courseId, clock) {
   if (!enrollment) return null;
   const [module] = await tx.select({id:courseModules.id}).from(courseModules)
     .innerJoin(modules,eq(modules.id,courseModules.moduleId))
-    .where(and(eq(courseModules.courseId,courseId),eq(courseModules.isEnabled,true),eq(modules.slug,"mock-tests")))
+    .where(and(eq(courseModules.courseId,courseId),eq(courseModules.isEnabled,true),eq(modules.slug,moduleSlug)))
     .for("share",{of:courseModules});
   return module ? enrollment : null;
 }

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -30,6 +30,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
   videoSections: many(videoSections),
   studentEnrollments: many(courseEnrollments,{relationName:"student"}),
   mockTestAttempts: many(mockTestAttempts),
+  pyqTestAttempts: many(pyqTestAttempts),
   createdEnrollments: many(courseEnrollments,{relationName:"enroller"}),
   revokedEnrollments: many(courseEnrollments,{relationName:"revoker"}),
   enrollmentOrders: many(enrollmentOrders),
@@ -65,6 +66,7 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
 	courseResources: many(courseResources),
 	courseMockBanks: many(courseMockBanks),
   mockTestAttempts: many(mockTestAttempts),
+  pyqTestAttempts: many(pyqTestAttempts),
 	coursePyqPapers: many(coursePyqPapers),
   courseVideoSections: many(courseVideoSections),
   enrollments: many(courseEnrollments),
@@ -114,9 +116,11 @@ export const courseMockBanksRelations = relations(courseMockBanks, ({one}) => ({
 export const pyqPapersRelations = relations(pyqPapers, ({one,many}) => ({
   creator: one(users, {fields:[pyqPapers.createdBy],references:[users.id]}),
   questions: many(pyqQuestions),
+  attempts: many(pyqTestAttempts),
   coursePyqPapers: many(coursePyqPapers),
 }));
-export const pyqQuestionsRelations = relations(pyqQuestions, ({one}) => ({
+export const pyqQuestionsRelations = relations(pyqQuestions, ({one,many}) => ({
+  attemptSnapshots: many(pyqTestAttemptQuestions),
   paper: one(pyqPapers,{fields:[pyqQuestions.paperId],references:[pyqPapers.id]}),
 }));
 export const coursePyqPapersRelations = relations(coursePyqPapers, ({one}) => ({
@@ -183,4 +187,15 @@ export const mockTestAttemptsRelations = relations(mockTestAttempts, ({one,many}
 export const mockTestAttemptQuestionsRelations = relations(mockTestAttemptQuestions, ({one}) => ({
   attempt:one(mockTestAttempts,{fields:[mockTestAttemptQuestions.attemptId],references:[mockTestAttempts.id]}),
   sourceQuestion:one(mockQuestions,{fields:[mockTestAttemptQuestions.sourceQuestionId],references:[mockQuestions.id]}),
+}));
+
+export const pyqTestAttemptsRelations = relations(pyqTestAttempts, ({one,many}) => ({
+  student:one(users,{fields:[pyqTestAttempts.userId],references:[users.id]}),
+  course:one(courses,{fields:[pyqTestAttempts.courseId],references:[courses.id]}),
+  paper:one(pyqPapers,{fields:[pyqTestAttempts.paperId],references:[pyqPapers.id]}),
+  questions:many(pyqTestAttemptQuestions),
+}));
+export const pyqTestAttemptQuestionsRelations = relations(pyqTestAttemptQuestions, ({one}) => ({
+  attempt:one(pyqTestAttempts,{fields:[pyqTestAttemptQuestions.attemptId],references:[pyqTestAttempts.id]}),
+  sourceQuestion:one(pyqQuestions,{fields:[pyqTestAttemptQuestions.sourceQuestionId],references:[pyqQuestions.id]}),
 }));

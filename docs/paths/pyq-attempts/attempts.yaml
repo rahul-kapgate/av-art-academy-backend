@@ -1,0 +1,220 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    }
+  ],
+  "post": {
+    "tags": [
+      "Student PYQ Tests"
+    ],
+    "summary": "Start or resume a PYQ paper",
+    "description": "Preserves exact paper order, marks and duration. One active PYQ attempt per student/course.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    },
+                    "attempt": {
+                      "$ref": "../../components/schemas/pyq-attempts.yaml#/Attempt"
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../../components/schemas/pyq-attempts.yaml#/Question"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "201": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    },
+                    "attempt": {
+                      "$ref": "../../components/schemas/pyq-attempts.yaml#/Attempt"
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../../components/schemas/pyq-attempts.yaml#/Question"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and enabled PYQ Tests module required"
+      },
+      "404": {
+        "description": "Paper, attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt conflict or incomplete paper"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "paperId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "paperId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  },
+  "get": {
+    "tags": [
+      "Student PYQ Tests"
+    ],
+    "summary": "List my PYQ attempts",
+    "description": "Newest first; includes active or finalized attempts.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../../components/schemas/pyq-attempts.yaml#/Attempt"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and enabled PYQ Tests module required"
+      },
+      "404": {
+        "description": "Paper, attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt conflict or incomplete paper"
+      }
+    },
+    "parameters": [
+      {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      }
+    ]
+  }
+}

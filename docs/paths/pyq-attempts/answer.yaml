@@ -1,0 +1,107 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    },
+    {
+      "name": "attemptId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    },
+    {
+      "name": "questionId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    }
+  ],
+  "patch": {
+    "tags": [
+      "Student PYQ Tests"
+    ],
+    "summary": "Save answer or review flag",
+    "description": "Send at least one field. Null clears the answer.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "$ref": "../../components/schemas/pyq-attempts.yaml#/Attempt"
+                    },
+                    "question": {
+                      "$ref": "../../components/schemas/pyq-attempts.yaml#/Question"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and enabled PYQ Tests module required"
+      },
+      "404": {
+        "description": "Paper, attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt conflict or incomplete paper"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "selectedOptionId": {
+                "type": "integer",
+                "nullable": true
+              },
+              "markedForReview": {
+                "type": "boolean"
+              }
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

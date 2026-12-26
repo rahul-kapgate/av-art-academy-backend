@@ -770,3 +770,76 @@ export const mockTestAttemptQuestions = pgTable("mock_test_attempt_questions", {
   check("mock_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
   check("mock_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
 ]).enableRLS();
+
+// Fixed-paper PYQ attempt and historical question snapshots.
+export const pyqTestAttempts = pgTable("pyq_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  paperId: uuid("paper_id"),
+  paperTitle: varchar("paper_title",{length:180}).notNull(),
+  paperYear: integer("paper_year").notNull(),
+  examDay: integer("exam_day"),
+  totalMarks: integer("total_marks").notNull(),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_pyq_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_pyq_attempt_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_pyq_attempt_paper"}).onDelete("set null"),
+  uniqueIndex("pyq_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL`),
+  index("idx_pyq_attempt_user_course_created").on(t.userId,t.courseId,t.createdAt),
+  index("idx_pyq_attempt_course").on(t.courseId),
+  index("idx_pyq_attempt_deadline").on(t.deadlineAt).where(sql`status = 'in_progress'`),
+  check("pyq_attempt_status_check",sql`status IN ('in_progress','submitted','expired')`),
+  check("pyq_attempt_config_check",sql`total_questions BETWEEN 1 AND 500 AND duration_minutes BETWEEN 1 AND 600 AND deadline_at > started_at AND total_marks BETWEEN total_questions AND total_questions * 100 AND paper_year BETWEEN 1900 AND 2200 AND (exam_day IS NULL OR exam_day BETWEEN 1 AND 31)`),
+  check("pyq_attempt_result_check",sql`
+    (status = 'in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score BETWEEN correct_count AND total_marks AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+export const pyqTestAttemptQuestions = pgTable("pyq_test_attempt_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  marks: integer().notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId],foreignColumns:[pyqTestAttempts.id],name:"fk_pyq_attempt_question_attempt"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[pyqQuestions.id],name:"fk_pyq_attempt_source_question"}).onDelete("set null"),
+  unique("pyq_attempt_question_position_unique").on(t.attemptId,t.position),
+  unique("pyq_attempt_question_source_unique").on(t.attemptId,t.sourceQuestionId),
+  index("idx_pyq_attempt_question_source").on(t.sourceQuestionId),
+  index("idx_pyq_attempt_question_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("pyq_attempt_question_position_check",sql`position > 0`),
+  check("pyq_attempt_question_difficulty_check",sql`difficulty IN ('easy','medium','hard') AND marks BETWEEN 1 AND 100`),
+  check("pyq_attempt_question_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) AND (selected_option_id IS NULL OR options @> jsonb_build_array(jsonb_build_object('id', selected_option_id))) ELSE false END`),
+  check("pyq_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
+  check("pyq_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();

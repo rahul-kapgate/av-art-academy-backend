@@ -64,7 +64,24 @@ tags:
   - name: Student Mock Tests
     description: Protected student mock test attempts, responses and results
 
+  - name: Student PYQ Tests
+    description: Protected previous-year paper attempts, answers and results
+
 paths:
+  /api/v1/me/courses/{courseId}/pyq-tests:
+    $ref: "./paths/pyq-attempts/availability.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts:
+    $ref: "./paths/pyq-attempts/attempts.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}:
+    $ref: "./paths/pyq-attempts/attempt.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/questions/{questionId}:
+    $ref: "./paths/pyq-attempts/answer.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/submit:
+    $ref: "./paths/pyq-attempts/submit.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/result:
+    $ref: "./paths/pyq-attempts/result.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/pyq-attempts/image.yaml"
   /api/v1/me/courses/{courseId}/mock-tests:
     $ref: "./paths/mock-attempts/availability.yaml"
   /api/v1/me/courses/{courseId}/mock-tests/attempts:

@@ -4,11 +4,14 @@ import { connectDatabase, pool } from "./config/database.js";
 import logger from "./config/logger.js";
 import { startMockAttemptExpiryWorker } from "./modules/mock-test/attempts/attempt.expiry.js";
 
+import { startPyqAttemptExpiryWorker } from "./modules/pyq/attempts/attempt.expiry.js";
+
 const startServer = async () => {
   try {
     // Connect to PostgreSQL
     await connectDatabase();
     const stopMockExpiry = startMockAttemptExpiryWorker();
+    const stopPyqExpiry = startPyqAttemptExpiryWorker();
 
     // Start Express server
     const server = app.listen(env.port, () => {
@@ -19,6 +22,7 @@ const startServer = async () => {
     const shutdown = async (signal) => {
       logger.info(`${signal} received. Shutting down...`);
       stopMockExpiry();
+      stopPyqExpiry();
 
       server.close(async () => {
         await pool.end();
