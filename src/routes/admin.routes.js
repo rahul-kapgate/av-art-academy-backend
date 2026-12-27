@@ -22,6 +22,8 @@ import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
 
 import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
 
+import mockResultsRoutes from "../modules/mock-test/results/mock-results.routes.js";
+
 import liveTestRoutes from "../modules/live-test/live-test.routes.js";
 
 const router = Router();
@@ -36,6 +38,7 @@ router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);
 
 router.use("/mock-test/banks", questionBankRoutes);
+router.use("/mock-test/results", mockResultsRoutes);
 
 router.use("/resources", resourceRoutes);
 
