@@ -37,6 +37,7 @@ export const refreshSession =
     refreshToken,
     ipAddress,
     userAgent,
+    requiredRole,
   }) => {
     if (!refreshToken) {
       throw invalidSession();
@@ -74,6 +75,10 @@ export const refreshSession =
         !session ||
         session.revoked_at || session.account_status !== "active"
       ) {
+        throw invalidSession();
+      }
+
+      if (requiredRole && (session.role !== requiredRole || session.platform !== "web")) {
         throw invalidSession();
       }
 
@@ -169,6 +174,11 @@ export const refreshSession =
 
     return {
       accessToken,
+      ...(requiredRole ? { user: {
+        id: session.user_id, name: session.name, email: session.email,
+        mobile: session.mobile, profilePicture: session.profile_picture,
+        authProvider: session.auth_provider, role: session.role,
+      } } : {}),
 
       refreshToken:
         newRefreshToken,

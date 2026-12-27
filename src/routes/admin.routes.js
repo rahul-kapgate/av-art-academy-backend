@@ -29,7 +29,10 @@ import liveTestRoutes from "../modules/live-test/live-test.routes.js";
 
 import studentRoutes from "../modules/students/student.routes.js";
 
+import { adminAuthRoutes } from "../modules/auth/admin/admin-auth.routes.js";
+
 const router = Router();
+router.use("/auth", adminAuthRoutes);
 router.use("/students",studentRoutes);
 router.use("/live-tests",liveTestRoutes);
 router.use("/checkout",adminCheckoutRoutes);

@@ -40,6 +40,7 @@ export const loginUser = async ({
 
   ipAddress,
   userAgent,
+  requiredRole,
 }) => {
   let user = await findUserByEmail(email);
 
@@ -69,6 +70,7 @@ export const loginUser = async ({
     const current = await findUserByIdForUpdate(user.id, client);
     if (!current || current.password_hash !== user.password_hash) throw invalidCredentials();
     user = current;
+    if (requiredRole && user.role !== requiredRole) throw new AppError("Admin access required.", 403);
     const recovery = recoveryChallenge(user);
     if (recovery) {
       await client.commit();
@@ -135,6 +137,7 @@ export const loginUser = async ({
       profilePicture: user.profile_picture,
 
       authProvider: user.auth_provider,
+      ...(requiredRole ? { role: user.role } : {}),
     },
 
     accessToken,

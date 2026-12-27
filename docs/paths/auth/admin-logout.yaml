@@ -1,0 +1,13 @@
+post:
+  tags: [Authentication]
+  summary: Logout admin session
+  security:
+    - bearerAuth: []
+  description: Revokes the current admin session and clears the separate admin refresh cookie.
+  responses:
+    "200":
+      description: Signed out successfully
+    "401":
+      description: Invalid access token or expired session
+    "403":
+      description: Admin access required or origin not allowed
