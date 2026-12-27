@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress, liveTests, courseLiveTests, liveTestQuestions, liveTestAttempts, liveTestAnswers } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -32,6 +32,8 @@ export const usersRelations = relations(users, ({one, many}) => ({
   mockTestAttempts: many(mockTestAttempts),
   pyqTestAttempts: many(pyqTestAttempts),
   videoLectureProgress: many(videoLectureProgress),
+  liveTests: many(liveTests),
+  liveTestAttempts: many(liveTestAttempts),
   createdEnrollments: many(courseEnrollments,{relationName:"enroller"}),
   revokedEnrollments: many(courseEnrollments,{relationName:"revoker"}),
   enrollmentOrders: many(enrollmentOrders),
@@ -69,6 +71,8 @@ export const coursesRelations = relations(courses, ({one, many}) => ({
   mockTestAttempts: many(mockTestAttempts),
   pyqTestAttempts: many(pyqTestAttempts),
   videoLectureProgress: many(videoLectureProgress),
+  courseLiveTests: many(courseLiveTests),
+  liveTestAttempts: many(liveTestAttempts),
 	coursePyqPapers: many(coursePyqPapers),
   courseVideoSections: many(courseVideoSections),
   enrollments: many(courseEnrollments),
@@ -104,10 +108,12 @@ export const mockQuestionBanksRelations = relations(mockQuestionBanks, ({one, ma
 	creator: one(users, { fields: [mockQuestionBanks.createdBy], references: [users.id] }),
 	questions: many(mockQuestions),
   mockTestAttempts: many(mockTestAttempts),
+  liveTests: many(liveTests),
 	courseMockBanks: many(courseMockBanks),
 }));
 export const mockQuestionsRelations = relations(mockQuestions, ({one,many}) => ({
   attemptSnapshots: many(mockTestAttemptQuestions),
+  liveSnapshots: many(liveTestQuestions),
 	bank: one(mockQuestionBanks, { fields: [mockQuestions.bankId], references: [mockQuestionBanks.id] }),
 }));
 export const courseMockBanksRelations = relations(courseMockBanks, ({one}) => ({
@@ -207,4 +213,30 @@ export const videoLectureProgressRelations = relations(videoLectureProgress, ({o
   student:one(users,{fields:[videoLectureProgress.userId],references:[users.id]}),
   course:one(courses,{fields:[videoLectureProgress.courseId],references:[courses.id]}),
   lecture:one(videoLectures,{fields:[videoLectureProgress.lectureId],references:[videoLectures.id]}),
+}));
+
+export const liveTestsRelations = relations(liveTests, ({one,many})=>({
+  bank:one(mockQuestionBanks,{fields:[liveTests.bankId],references:[mockQuestionBanks.id]}),
+  creator:one(users,{fields:[liveTests.createdBy],references:[users.id]}),
+  courses:many(courseLiveTests),questions:many(liveTestQuestions),attempts:many(liveTestAttempts),
+}));
+export const courseLiveTestsRelations = relations(courseLiveTests, ({one})=>({
+  course:one(courses,{fields:[courseLiveTests.courseId],references:[courses.id]}),
+  test:one(liveTests,{fields:[courseLiveTests.liveTestId],references:[liveTests.id]}),
+}));
+export const liveTestQuestionsRelations = relations(liveTestQuestions, ({one,many})=>({
+  test:one(liveTests,{fields:[liveTestQuestions.liveTestId],references:[liveTests.id]}),
+  source:one(mockQuestions,{fields:[liveTestQuestions.sourceQuestionId],references:[mockQuestions.id]}),
+  answers:many(liveTestAnswers),
+}));
+
+export const liveTestAttemptsRelations = relations(liveTestAttempts, ({one,many})=>({
+  test:one(liveTests,{fields:[liveTestAttempts.liveTestId],references:[liveTests.id]}),
+  student:one(users,{fields:[liveTestAttempts.userId],references:[users.id]}),
+  course:one(courses,{fields:[liveTestAttempts.courseId],references:[courses.id]}),
+  answers:many(liveTestAnswers),
+}));
+export const liveTestAnswersRelations = relations(liveTestAnswers, ({one})=>({
+  attempt:one(liveTestAttempts,{fields:[liveTestAnswers.attemptId,liveTestAnswers.liveTestId],references:[liveTestAttempts.id,liveTestAttempts.liveTestId]}),
+  question:one(liveTestQuestions,{fields:[liveTestAnswers.questionId,liveTestAnswers.liveTestId],references:[liveTestQuestions.id,liveTestQuestions.liveTestId]}),
 }));

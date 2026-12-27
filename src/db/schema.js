@@ -866,3 +866,127 @@ export const videoLectureProgress = pgTable("video_lecture_progress", {
   index("idx_video_progress_course").on(t.courseId),
   check("video_progress_values_check",sql`position_seconds >= 0 AND (observed_duration_seconds IS NULL OR observed_duration_seconds > 0) AND media_version ~ '^[a-f0-9]{64}$'`),
 ]).enableRLS();
+
+// One scheduled test can be assigned to multiple courses. The paper is frozen
+// at publication, independently of later changes to the question bank.
+export const liveTests = pgTable("live_tests", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  bankId: uuid("bank_id").notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  status: varchar({length:20}).default("draft").notNull(),
+  startsAt: timestamp("starts_at",{withTimezone:true,mode:"date"}).notNull(),
+  endsAt: timestamp("ends_at",{withTimezone:true,mode:"date"}).notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  easyCount: integer("easy_count").notNull(),
+  mediumCount: integer("medium_count").notNull(),
+  hardCount: integer("hard_count").notNull(),
+  analysisAt: timestamp("analysis_at",{withTimezone:true,mode:"date"}),
+  analysisUrl: text("analysis_url"),
+  publishedAt: timestamp("published_at",{withTimezone:true,mode:"date"}),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_live_tests_bank"}).onDelete("restrict"),
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_live_tests_creator"}).onDelete("set null"),
+  index("idx_live_tests_bank").on(t.bankId),
+  index("idx_live_tests_schedule").on(t.status,t.startsAt),
+  check("live_tests_status_check",sql`status IN ('draft','published','cancelled') AND ((status='draft' AND published_at IS NULL) OR (status IN ('published','cancelled') AND published_at IS NOT NULL AND published_at < starts_at))`),
+  check("live_tests_schedule_check",sql`duration_minutes BETWEEN 1 AND 600 AND ends_at = starts_at + duration_minutes * interval '1 minute' AND (analysis_at IS NULL OR analysis_at >= ends_at) AND (analysis_url IS NULL OR analysis_at IS NOT NULL)`),
+  check("live_tests_counts_check",sql`easy_count >= 0 AND medium_count >= 0 AND hard_count >= 0 AND easy_count <= 100 AND medium_count <= 100 AND hard_count <= 100 AND easy_count + medium_count + hard_count BETWEEN 1 AND 100`),
+]).enableRLS();
+
+export const courseLiveTests = pgTable("course_live_tests", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_live_tests_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_course_live_tests_test"}).onDelete("cascade"),
+  unique("course_live_tests_unique").on(t.courseId,t.liveTestId),
+  index("idx_course_live_tests_test").on(t.liveTestId),
+]).enableRLS();
+
+export const liveTestQuestions = pgTable("live_test_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+}, t=>[
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_live_questions_test"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[mockQuestions.id],name:"fk_live_questions_source"}).onDelete("set null"),
+  unique("live_questions_id_test_unique").on(t.id,t.liveTestId),
+  unique("live_questions_position_unique").on(t.liveTestId,t.position),
+  unique("live_questions_source_unique").on(t.liveTestId,t.sourceQuestionId),
+  index("idx_live_questions_source").on(t.sourceQuestionId),
+  index("idx_live_questions_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("live_questions_values_check",sql`position BETWEEN 1 AND 100 AND difficulty IN ('easy','medium','hard')`),
+  check("live_questions_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+  check("live_questions_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();
+
+// One attempt per student and shared live test, not per assigned course.
+// Keep anonymized results after account deletion.
+export const liveTestAttempts = pgTable("live_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_live_attempt_test"}).onDelete("restrict"),
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_live_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_live_attempt_course"}).onDelete("restrict"),
+  unique("live_attempt_student_test_unique").on(t.userId,t.liveTestId),
+  unique("live_attempt_id_test_unique").on(t.id,t.liveTestId),
+  index("idx_live_attempt_test").on(t.liveTestId),
+  index("idx_live_attempt_course").on(t.courseId),
+  index("idx_live_attempt_deadline").on(t.deadlineAt).where(sql`status='in_progress'`),
+  check("live_attempt_config_check",sql`total_questions BETWEEN 1 AND 100 AND deadline_at > started_at`),
+  check("live_attempt_status_check",sql`
+    (status='in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND (status <> 'expired' OR completed_at = deadline_at)
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score = correct_count AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+// Store answers separately; every student reads the same immutable paper.
+export const liveTestAnswers = pgTable("live_test_answers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  questionId: uuid("question_id").notNull(),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId,t.liveTestId],foreignColumns:[liveTestAttempts.id,liveTestAttempts.liveTestId],name:"fk_live_answer_attempt_test"}).onDelete("cascade"),
+  foreignKey({columns:[t.questionId,t.liveTestId],foreignColumns:[liveTestQuestions.id,liveTestQuestions.liveTestId],name:"fk_live_answer_question_test"}).onDelete("restrict"),
+  unique("live_answer_attempt_question_unique").on(t.attemptId,t.questionId),
+  index("idx_live_answer_question").on(t.questionId,t.liveTestId),
+  check("live_answer_value_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL) AND (selected_option_id IS NULL OR selected_option_id > 0)`),
+]).enableRLS();

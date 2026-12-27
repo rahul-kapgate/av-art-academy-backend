@@ -1,0 +1,166 @@
+{
+  "parameters": [
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Live Test Management"
+    ],
+    "summary": "Get test and admin-only paper",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/live-test.yaml#/Detail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Record not found"
+      },
+      "409": {
+        "description": "State conflict or insufficient questions"
+      }
+    }
+  },
+  "patch": {
+    "tags": [
+      "Live Test Management"
+    ],
+    "summary": "Update a draft or analysis class details",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/live-test.yaml#/Detail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Record not found"
+      },
+      "409": {
+        "description": "State conflict or insufficient questions"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "../../components/schemas/live-test.yaml#/Update"
+          }
+        }
+      }
+    }
+  },
+  "delete": {
+    "tags": [
+      "Live Test Management"
+    ],
+    "summary": "Delete draft test",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Record not found"
+      },
+      "409": {
+        "description": "State conflict or insufficient questions"
+      }
+    }
+  }
+}

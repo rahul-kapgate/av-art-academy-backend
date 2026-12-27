@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
-import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, mockTestAttemptQuestions, pyqTestAttemptQuestions, pyqQuestions, videoLectures } from "../../db/schema.js";
+import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, mockTestAttemptQuestions, pyqTestAttemptQuestions, pyqQuestions, videoLectures, liveTestQuestions } from "../../db/schema.js";
 
 const metadata = {
   id: resources.id, title: resources.title, description: resources.description,
@@ -129,6 +129,8 @@ export async function isAttached(tx,object) {
   if(pyq)return true;
   const [pyqSnapshot] = await tx.select({id:pyqTestAttemptQuestions.id}).from(pyqTestAttemptQuestions).where(objectPredicate(pyqTestAttemptQuestions,object)).limit(1);
   if(pyqSnapshot)return true;
+  const [liveSnapshot] = await tx.select({id:liveTestQuestions.id}).from(liveTestQuestions).where(objectPredicate(liveTestQuestions,object)).limit(1);
+  if(liveSnapshot)return true;
   const [video] = await tx.select({id:videoLectures.id}).from(videoLectures).where(objectPredicate(videoLectures,object)).limit(1);
   return Boolean(video);
 }

@@ -6,12 +6,15 @@ import { startMockAttemptExpiryWorker } from "./modules/mock-test/attempts/attem
 
 import { startPyqAttemptExpiryWorker } from "./modules/pyq/attempts/attempt.expiry.js";
 
+import { startLiveAttemptExpiryWorker } from "./modules/live-test/student/student-live.expiry.js";
+
 const startServer = async () => {
   try {
     // Connect to PostgreSQL
     await connectDatabase();
     const stopMockExpiry = startMockAttemptExpiryWorker();
     const stopPyqExpiry = startPyqAttemptExpiryWorker();
+    const stopLiveExpiry = startLiveAttemptExpiryWorker();
 
     // Start Express server
     const server = app.listen(env.port, () => {
@@ -23,6 +26,7 @@ const startServer = async () => {
       logger.info(`${signal} received. Shutting down...`);
       stopMockExpiry();
       stopPyqExpiry();
+      stopLiveExpiry();
 
       server.close(async () => {
         await pool.end();

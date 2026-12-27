@@ -1,0 +1,69 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Live Tests"
+    ],
+    "summary": "View score and correct answers",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/student-live.yaml#/Result"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and Live Tests access required"
+      },
+      "404": {
+        "description": "Test, attempt or question unavailable"
+      },
+      "409": {
+        "description": "Test not started, cancelled, closed, or result locked"
+      }
+    },
+    "description": "Available only at or after the scheduled end. An overdue in-progress attempt is finalized automatically."
+  }
+}

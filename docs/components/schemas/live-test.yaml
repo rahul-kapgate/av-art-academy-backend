@@ -1,0 +1,388 @@
+{
+  "Create": {
+    "type": "object",
+    "required": [
+      "bankId",
+      "title",
+      "startsAt"
+    ],
+    "properties": {
+      "bankId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string",
+        "maxLength": 180
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "durationMinutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "default": 60
+      },
+      "difficulty": {
+        "type": "object",
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "example": {
+          "easy": 12,
+          "medium": 20,
+          "hard": 8
+        },
+        "description": "Total must be between 1 and 100."
+      },
+      "courseIds": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "uniqueItems": true
+      },
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "analysisUrl": {
+        "type": "string",
+        "format": "uri",
+        "nullable": true,
+        "description": "Optional HTTPS meeting URL. Admin only in this phase."
+      }
+    },
+    "additionalProperties": false
+  },
+  "Update": {
+    "type": "object",
+    "properties": {
+      "bankId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string",
+        "maxLength": 180
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "durationMinutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "default": 60
+      },
+      "difficulty": {
+        "type": "object",
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "example": {
+          "easy": 12,
+          "medium": 20,
+          "hard": 8
+        },
+        "description": "Total must be between 1 and 100."
+      },
+      "courseIds": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "uniqueItems": true
+      },
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "analysisUrl": {
+        "type": "string",
+        "format": "uri",
+        "nullable": true,
+        "description": "Optional HTTPS meeting URL. Admin only in this phase."
+      }
+    },
+    "additionalProperties": false,
+    "minProperties": 1
+  },
+  "Test": {
+    "type": "object",
+    "properties": {
+      "bankId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string",
+        "maxLength": 180
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "durationMinutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "default": 60
+      },
+      "difficulty": {
+        "type": "object",
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "example": {
+          "easy": 12,
+          "medium": 20,
+          "hard": 8
+        },
+        "description": "Total must be between 1 and 100."
+      },
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "analysisUrl": {
+        "type": "string",
+        "format": "uri",
+        "nullable": true,
+        "description": "Optional HTTPS meeting URL. Admin only in this phase."
+      },
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "endsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "cancelled"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "upcoming",
+          "live",
+          "ended",
+          "cancelled"
+        ]
+      },
+      "totalQuestions": {
+        "type": "integer"
+      },
+      "serverNow": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "publishedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "createdBy": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    }
+  },
+  "Question": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "position": {
+        "type": "integer"
+      },
+      "sourceQuestionId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "hasImage": {
+        "type": "boolean"
+      }
+    }
+  },
+  "Detail": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "courses": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "availableQuestions": {
+        "type": "object",
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "description": "Current published questions in the source bank, not limited to the test size."
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Question"
+        }
+      }
+    }
+  }
+}

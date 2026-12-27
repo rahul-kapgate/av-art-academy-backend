@@ -53,7 +53,7 @@ export async function getModuleMetadata(client, courseId, slug) {
         .where(eq(courseVideoSections.courseId, courseId));
       return row;
     }
-    // Live tests have no schedule/assignment tables yet. Do not invent counts.
+    // Keep live-test marketing metadata evergreen; schedules are protected student content.
     default:
       return null;
   }

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, isNull, isNotNull, sql } from "drizzle-orm";
 import { db } from "../../../config/database.js";
-import { courses, mockQuestionBanks as banks, mockQuestions as questions, courseMockBanks as assignments } from "../../../db/schema.js";
+import { courses, mockQuestionBanks as banks, mockQuestions as questions, courseMockBanks as assignments, liveTests } from "../../../db/schema.js";
 
 const bankSummary = {
   id:banks.id,name:banks.name,description:banks.description,status:banks.status,
@@ -45,7 +45,8 @@ export async function updateBank(id,input,tx) {
 export async function bankInUse(tx,id) {
   const [q]=await tx.select({id:questions.id}).from(questions).where(eq(questions.bankId,id)).limit(1);
   const [a]=await tx.select({id:assignments.id}).from(assignments).where(eq(assignments.bankId,id)).limit(1);
-  return Boolean(q||a);
+  const [live]=await tx.select({id:liveTests.id}).from(liveTests).where(eq(liveTests.bankId,id)).limit(1);
+  return Boolean(q||a||live);
 }
 export const deleteBank=(tx,id)=>tx.delete(banks).where(eq(banks.id,id));
 

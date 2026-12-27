@@ -20,6 +20,7 @@ import { learningRoutes } from "./modules/learning/learning.routes.js";
 import { studentVideoRoutes } from "./modules/video/student/student-video.routes.js";
 import { pyqAttemptRoutes } from "./modules/pyq/attempts/attempt.routes.js";
 import { mockAttemptRoutes } from "./modules/mock-test/attempts/attempt.routes.js";
+import { studentLiveRoutes } from "./modules/live-test/student/student-live.routes.js";
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -144,6 +145,7 @@ app.use("/api/v1/checkout",checkoutRoutes);
 app.use("/api/v1/me/courses/:courseId/mock-tests", mockAttemptRoutes);
 app.use("/api/v1/me/courses/:courseId/pyq-tests", pyqAttemptRoutes);
 app.use("/api/v1/me/courses/:courseId/video-lessons", studentVideoRoutes);
+app.use("/api/v1/me/courses/:courseId/live-tests", studentLiveRoutes);
 app.use("/api/v1/me/courses", learningRoutes);
 // 404 handler
 app.use((req, res) => {

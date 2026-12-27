@@ -22,7 +22,10 @@ import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
 
 import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
 
+import liveTestRoutes from "../modules/live-test/live-test.routes.js";
+
 const router = Router();
+router.use("/live-tests",liveTestRoutes);
 router.use("/checkout",adminCheckoutRoutes);
 router.use("/coupons",adminCouponRoutes);
 router.use("/enrollment-orders",orderRoutes);
