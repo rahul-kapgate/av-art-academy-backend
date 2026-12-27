@@ -145,7 +145,8 @@ export const requestPasswordReset =
        */
       if (
         !user ||
-        !user.password_hash
+        !user.password_hash ||
+        user.account_status === "suspended"
       ) {
         await client.commit();
 
@@ -426,7 +427,8 @@ export const verifyPasswordResetOtp =
 
       if (
         !user ||
-        !user.password_hash
+        !user.password_hash ||
+        user.account_status === "suspended"
       ) {
         throw new AppError(
           "Invalid or expired verification code.",
@@ -641,6 +643,7 @@ export const resetPassword =
 
     if (
       !preliminarySession ||
+      preliminarySession.account_status === "suspended" ||
       preliminarySession.consumed_at ||
       preliminarySession.revoked_at ||
       isExpired(
@@ -716,6 +719,7 @@ export const resetPassword =
        */
       if (
         !session ||
+        session.account_status === "suspended" ||
         session.consumed_at ||
         session.revoked_at ||
         isExpired(

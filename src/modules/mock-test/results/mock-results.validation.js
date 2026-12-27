@@ -7,6 +7,7 @@ export const practiceResultFields = {
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(255).default(""),
   courseId: uuid.optional(),
+  userId: uuid.optional(),
   status: z.enum(["in_progress", "submitted", "expired"]).optional(),
   from: date.optional(),
   to: date.optional(),

@@ -171,6 +171,10 @@ export const authenticateWithGoogle = async ({
          * is authoritative for the email.
          */
         if (!emailUser.google_id) {
+          if (googleAuthoritative && emailUser.account_status === "suspended") {
+            await client.commit();
+            return { recovery: recoveryChallenge(emailUser) };
+          }
           if (emailUser.account_status !== "active") {
             throw new AppError("Sign in using your original login method to recover your account.", 409);
           }

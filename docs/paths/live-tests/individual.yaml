@@ -24,7 +24,7 @@
       "Live Test Management"
     ],
     "summary": "View individual student result and answers",
-    "description": "Only after the test ends and all attempts have finalized. Students must have active access and a completed attempt. Rankings use score only; deleted accounts are excluded.",
+    "description": "Admin only, after the published live test ends and all attempts are finalized. Rankings use score only; deleted accounts are excluded.",
     "security": [
       {
         "bearerAuth": []

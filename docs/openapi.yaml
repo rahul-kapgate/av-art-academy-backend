@@ -82,7 +82,24 @@ tags:
   - name: Student Live Tests
     description: Protected scheduled exams, shared deadline, personal answers and results
 
+  - name: Student Management
+    description: Admin-only student directory and profile overview
+
 paths:
+  /api/v1/admin/students:
+    $ref: "./paths/students/list.yaml"
+  /api/v1/admin/students/stats:
+    $ref: "./paths/students/stats.yaml"
+  /api/v1/admin/students/{id}/live-test-results:
+    $ref: "./paths/students/live-test-results.yaml"
+  /api/v1/admin/students/{id}/account:
+    $ref: "./paths/students/account.yaml"
+  /api/v1/admin/students/{id}/status:
+    $ref: "./paths/students/status.yaml"
+  /api/v1/admin/students/{id}/revoke-sessions:
+    $ref: "./paths/students/revoke-sessions.yaml"
+  /api/v1/admin/students/{id}:
+    $ref: "./paths/students/detail.yaml"
   /api/v1/admin/pyq/results:
     $ref: "./paths/pyq-results/list.yaml"
   /api/v1/admin/pyq/results/analytics:

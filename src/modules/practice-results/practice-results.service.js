@@ -21,6 +21,7 @@ const pyqJoins = sql`
 function filters(query,pyq) {
   const clauses = [sql`true`];
   if (query.search) clauses.push(sql`(strpos(lower(u.name),lower(${query.search}))>0 OR strpos(lower(u.email),lower(${query.search}))>0)`);
+  if (query.userId) clauses.push(sql`a.user_id=${query.userId}`);
   if (query.courseId) clauses.push(sql`a.course_id=${query.courseId}`);
   if (pyq) {
     if(query.paperId) clauses.push(sql`a.paper_id=${query.paperId}`);
@@ -90,8 +91,8 @@ export function createPracticeResultsService(database=db,{sign=getSignedUrl,kind
           count(*) FILTER (WHERE ${finished})::int AS "completedAttempts",
           round(avg(a.score),2)::float8 AS "averageScore", min(a.score) AS "lowestScore", max(a.score) AS "highestScore",
           round(avg(100.0*a.score/nullif(${maxMarks},0)),2)::float8 AS "averagePercentage",
-          ${pyq?sql`round(min(100.0*a.score/nullif(a.total_marks,0)),2)::float8 AS "lowestPercentage",
-          round(max(100.0*a.score/nullif(a.total_marks,0)),2)::float8 AS "highestPercentage",`:sql``}
+          round(min(100.0*a.score/nullif(${maxMarks},0)),2)::float8 AS "lowestPercentage",
+          round(max(100.0*a.score/nullif(${maxMarks},0)),2)::float8 AS "highestPercentage",
           round(100.0*sum(a.correct_count)/nullif(sum(a.correct_count+a.incorrect_count),0),2)::float8 AS accuracy
         ${joins} WHERE ${where}
       `);

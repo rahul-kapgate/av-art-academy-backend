@@ -27,7 +27,10 @@ import mockResultsRoutes from "../modules/mock-test/results/mock-results.routes.
 
 import liveTestRoutes from "../modules/live-test/live-test.routes.js";
 
+import studentRoutes from "../modules/students/student.routes.js";
+
 const router = Router();
+router.use("/students",studentRoutes);
 router.use("/live-tests",liveTestRoutes);
 router.use("/checkout",adminCheckoutRoutes);
 router.use("/coupons",adminCouponRoutes);

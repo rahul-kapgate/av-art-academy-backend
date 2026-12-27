@@ -91,6 +91,16 @@
           "format": "date",
           "example": "2027-01-15"
         }
+      },
+      {
+        "name": "userId",
+        "in": "query",
+        "required": false,
+        "description": "Exact student UUID; restrict results to the enrollments belonging to this student.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
       }
     ],
     "responses": {

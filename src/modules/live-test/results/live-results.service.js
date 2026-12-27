@@ -92,13 +92,13 @@ export function createLiveResultsService(database = db, { clock = () => new Date
       if (!attempt) throw missing("Attempt not found in this live test.");
       const questions = await rows(tx, sql`
         SELECT q.id AS "questionId", q.position, q.question_text AS "questionText", q.difficulty,
-          q.options, q.correct_option_id AS "correctOptionId",
+          q.options, q.explanation, (q.object_key IS NOT NULL) AS "hasImage", q.correct_option_id AS "correctOptionId",
           a.selected_option_id AS "selectedOptionId", coalesce(a.marked_for_review,false) AS "markedForReview"
         FROM live_test_questions q
         LEFT JOIN live_test_answers a ON a.question_id=q.id AND a.live_test_id=q.live_test_id AND a.attempt_id=${attemptId}
         WHERE q.live_test_id=${testId} ORDER BY q.position
       `);
-      return { test, attempt, questions };
+      return { test, attempt, questions: questions.map(q=>({...q,options:q.options.map(({id,text})=>({id,text}))})) };
     }),
     leaderboard: (userId, courseId, testId, { page, limit }) => transaction(async tx => {
       const access = await lockLearningEntitlement(tx, userId, courseId, clock, "live-tests");

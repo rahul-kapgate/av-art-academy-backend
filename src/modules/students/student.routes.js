@@ -1,0 +1,32 @@
+import { Router } from "express";
+import { db } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import logger from "../../config/logger.js";
+import { authenticate } from "../../middlewares/authenticate.js";
+import { requireRole } from "../../middlewares/requireRole.js";
+import { parse, parseId } from "../resources/resource.validation.js";
+import AppError from "../../utils/AppError.js";
+import { createStudentService } from "./student.service.js";
+import { createStudentLiveResultsService } from "./student-live-results.service.js";
+import { createStudentAccountService } from "./student-account.service.js";
+import { studentQuery, studentLiveQuery, studentStatusInput, studentRevokeInput } from "./student.validation.js";
+
+const router = Router();
+const service = createStudentService(db, { environment: env.nodeEnv==="production" ? "live" : "test" });
+const account = createStudentAccountService(db);
+const liveHistory = createStudentLiveResultsService(db);
+const ok = (res,data) => res.json({ success:true,data });
+router.use((req,res,next) => { res.set("Cache-Control","private, no-store"); next(); }, authenticate, requireRole("admin"));
+router.get("/", async (req,res) => ok(res, await service.list(parse(studentQuery,req.query))));
+router.get("/stats", async (req,res) => ok(res, await service.stats()));
+router.get("/:id/live-test-results", async (req,res) => ok(res, await liveHistory(parseId(req.params.id),parse(studentLiveQuery,req.query))));
+router.get("/:id/account", async (req,res) => ok(res, await account.get(parseId(req.params.id))));
+router.patch("/:id/status", async (req,res) => ok(res, await account.status(parseId(req.params.id),req.user.id,parse(studentStatusInput,req.body))));
+router.post("/:id/revoke-sessions", async (req,res) => ok(res, await account.revoke(parseId(req.params.id),req.user.id,parse(studentRevokeInput,req.body))));
+router.get("/:id", async (req,res) => ok(res, await service.detail(parseId(req.params.id))));
+router.use((error,req,res,next) => {
+  if (error instanceof AppError && error.statusCode<500) return next(error);
+  logger.error({code:error.cause?.code??error.code??"STUDENT_MANAGEMENT_ERROR"},"Student management request failed");
+  return next(new AppError("Unable to complete student management request. Please retry.",500));
+});
+export default router;

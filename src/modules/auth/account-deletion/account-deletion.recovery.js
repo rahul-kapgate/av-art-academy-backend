@@ -8,6 +8,8 @@ const iso = (value) => value ? new Date(value).toISOString() : null;
 
 export function recoveryChallenge(user) {
   if (user.account_status === "active") return null;
+  if (user.account_status === "suspended") return { status: 403, code: "ACCOUNT_SUSPENDED", message: "Your account is suspended. Contact the academy." };
+  if (user.account_status !== "pending_deletion") return { status: 403, code: "ACCOUNT_UNAVAILABLE", message: "Account unavailable." };
   const deletionScheduledAt = iso(user.deletion_scheduled_at);
   if (!deletionScheduledAt || new Date(deletionScheduledAt).getTime() <= Date.now()) {
     return { status: 403, code: "ACCOUNT_DELETION_EXPIRED",

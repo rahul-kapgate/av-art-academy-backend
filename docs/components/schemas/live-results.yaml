@@ -219,6 +219,13 @@
       },
       "markedForReview": {
         "type": "boolean"
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "hasImage": {
+        "type": "boolean"
       }
     }
   },

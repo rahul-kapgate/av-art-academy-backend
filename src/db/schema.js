@@ -114,7 +114,7 @@ export const users = pgTable("users", {
 			name: "fk_users_role"
 		}),
 	index("idx_users_due_deletion").on(table.deletionScheduledAt).where(sql`account_status = 'pending_deletion'`),
-	check("users_account_deletion_check", sql`(account_status = 'active' AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
+	check("users_account_deletion_check", sql`(account_status IN ('active','suspended') AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
 	unique("users_email_unique").on(table.email),
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),
@@ -989,4 +989,19 @@ export const liveTestAnswers = pgTable("live_test_answers", {
   unique("live_answer_attempt_question_unique").on(t.attemptId,t.questionId),
   index("idx_live_answer_question").on(t.questionId,t.liveTestId),
   check("live_answer_value_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL) AND (selected_option_id IS NULL OR selected_option_id > 0)`),
+]).enableRLS();
+
+export const studentAccountActions = pgTable("student_account_actions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  studentId: uuid("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+  action: varchar({ length: 30 }).notNull(),
+  reason: varchar({ length: 500 }).notNull(),
+  revokedSessions: integer("revoked_sessions").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, table => [
+  index("idx_student_account_actions_student").on(table.studentId, table.createdAt.desc()),
+  check("student_account_actions_action_check", sql`action IN ('suspended','reactivated','sessions_revoked')`),
+  check("student_account_actions_reason_check", sql`length(btrim(reason)) > 0`),
+  check("student_account_actions_count_check", sql`revoked_sessions >= 0`),
 ]).enableRLS();

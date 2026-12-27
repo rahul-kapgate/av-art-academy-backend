@@ -101,6 +101,16 @@
         ]
       },
       "description": "Use none for papers without an exam day."
+    },
+    {
+      "name": "userId",
+      "in": "query",
+      "required": false,
+      "description": "Restrict to the exact registered student UUID. Anonymous attempts are excluded when supplied.",
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
     }
   ],
   "get": {
