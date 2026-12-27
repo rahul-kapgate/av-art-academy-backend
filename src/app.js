@@ -16,6 +16,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import courseRoute from "./routes/course.route.js";
 import {studentEnrollmentRoutes} from "./modules/enrollment/enrollment.routes.js";
 import {checkoutRoutes,razorpayWebhook} from "./modules/checkout/checkout.routes.js";
+import { profileRoutes } from "./modules/profile/profile.routes.js";
 import { learningRoutes } from "./modules/learning/learning.routes.js";
 import { studentVideoRoutes } from "./modules/video/student/student-video.routes.js";
 import { pyqAttemptRoutes } from "./modules/pyq/attempts/attempt.routes.js";
@@ -140,6 +141,7 @@ app.get("/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
+app.use("/api/v1/me/profile",profileRoutes);
 app.use("/api/v1/me/enrollments",studentEnrollmentRoutes);
 app.use("/api/v1/checkout",checkoutRoutes);
 app.use("/api/v1/me/courses/:courseId/mock-tests", mockAttemptRoutes);

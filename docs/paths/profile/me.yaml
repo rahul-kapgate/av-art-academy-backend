@@ -1,0 +1,229 @@
+{
+  "get": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "getMyProfile",
+    "summary": "Read the authenticated student's profile",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Student profile",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "mobile",
+                    "profilePicture",
+                    "authProvider",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "mobile": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profilePicture": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "authProvider": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "google",
+                        "both"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  },
+  "patch": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "updateMyProfile",
+    "summary": "Update the authenticated student's name",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Student profile",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "mobile",
+                    "profilePicture",
+                    "authProvider",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "mobile": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profilePicture": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "authProvider": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "google",
+                        "both"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

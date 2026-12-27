@@ -82,10 +82,16 @@ tags:
   - name: Student Live Tests
     description: Protected scheduled exams, shared deadline, personal answers and results
 
+  - name: Student Profile
+    description: Signed-in student personal information
+
   - name: Student Management
     description: Admin-only student directory and profile overview
 
 paths:
+  /api/v1/me/profile:
+    $ref: "./paths/profile/me.yaml"
+
   /api/v1/admin/students:
     $ref: "./paths/students/list.yaml"
   /api/v1/admin/students/stats:
