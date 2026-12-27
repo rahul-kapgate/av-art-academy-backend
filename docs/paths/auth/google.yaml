@@ -75,4 +75,4 @@ post:
                     type: integer
                     example: 600
     "403":
-      description: The account recovery period has ended.
+      description: Account suspended, unavailable, or the account recovery period has ended.

@@ -27,7 +27,7 @@ export const findPublicCourseBySlug = async (slug) => {
     ...fields(courseDetails, "subtitle", "description", "banner_path", "banner_url",
       "category", "level", "language", "what_you_will_learn", "course_includes",
       "course_highlights", "estimated_duration_minutes", "certificate_available",
-      "live_classes_available", "whatsapp_contact"),
+      "live_classes_available"),
   }).from(courses).innerJoin(courseDetails, eq(courseDetails.courseId, courses.id))
     .where(and(eq(courses.slug, slug), publicCourse)).limit(1);
   return course ?? null;

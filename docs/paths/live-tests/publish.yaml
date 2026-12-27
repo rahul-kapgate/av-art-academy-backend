@@ -1,0 +1,60 @@
+{
+  "parameters": [
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "post": {
+    "tags": [
+      "Live Test Management"
+    ],
+    "summary": "Publish and freeze a random paper",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/live-test.yaml#/Detail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Record not found"
+      },
+      "409": {
+        "description": "State conflict or insufficient questions"
+      }
+    },
+    "description": "All courses must be published and have Live Tests enabled. A repeated publish does not resample."
+  }
+}

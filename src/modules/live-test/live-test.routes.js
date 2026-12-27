@@ -1,0 +1,33 @@
+import { Router } from "express";
+import { z } from "zod";
+import { liveResultsService } from "./results/live-results.service.js";
+import {authenticate} from "../../middlewares/authenticate.js";
+import {requireRole} from "../../middlewares/requireRole.js";
+import {parse,parseId} from "../resources/resource.validation.js";
+import {createInput,updateInput,listInput} from "./live-test.validation.js";
+import {liveTestService as service} from "./live-test.service.js";
+import AppError from "../../utils/AppError.js";
+import logger from "../../config/logger.js";
+
+const router=Router();
+router.use((req,res,next)=>{res.set("Cache-Control","private, no-store");next();},authenticate,requireRole("admin"));
+const id=req=>parseId(req.params.testId);
+const ok=(res,data,status=200)=>res.status(status).json({success:true,data});
+router.get("/",async(req,res)=>ok(res,await service.list(parse(listInput,req.query))));
+router.post("/",async(req,res)=>ok(res,await service.create(parse(createInput,req.body),req.user.id),201));
+router.get("/:testId",async(req,res)=>ok(res,await service.get(id(req))));
+router.patch("/:testId",async(req,res)=>ok(res,await service.update(id(req),parse(updateInput,req.body))));
+router.post("/:testId/publish",async(req,res)=>ok(res,await service.publish(id(req))));
+router.post("/:testId/cancel",async(req,res)=>ok(res,await service.cancel(id(req))));
+router.delete("/:testId",async(req,res)=>{await service.remove(id(req));ok(res,{deleted:true});});
+router.get("/:testId/questions/:questionId/image",async(req,res)=>ok(res,await service.image(id(req),parseId(req.params.questionId))));
+const resultQuery=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),limit:z.coerce.number().int().min(1).max(100).default(20)});
+router.get("/:testId/analytics",async(req,res)=>ok(res,await liveResultsService.analytics(id(req))));
+router.get("/:testId/results",async(req,res)=>ok(res,await liveResultsService.results(id(req),parse(resultQuery,req.query))));
+router.get("/:testId/results/:attemptId",async(req,res)=>ok(res,await liveResultsService.individual(id(req),parseId(req.params.attemptId))));
+router.use((err,req,res,next)=>{
+  if(err instanceof AppError&&err.statusCode<500)return next(err);
+  logger.error({code:err.cause?.code??err.code??"LIVE_TEST_ERROR"},"Live test admin operation failed");
+  return next(new AppError("Unable to manage live test. Please retry.",500));
+});
+export default router;

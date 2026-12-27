@@ -1,0 +1,77 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "lectureId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Video Lessons"
+    ],
+    "summary": "Get signed custom lecture thumbnail",
+    "description": "Only available if a custom thumbnail exists; URL expires after five minutes.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and Video Lessons module required"
+      },
+      "404": {
+        "description": "Lecture or thumbnail not available"
+      },
+      "409": {
+        "description": "Video changed; reload the lecture"
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ const forgotPassword = (userId) => and(eq(otps.userId, userId), eq(otps.purpose,
 const activeReset = () => and(isNull(resets.consumedAt), isNull(resets.revokedAt));
 const resetLookup = (client, tokenHash) => client.select({
   ...fields(resets, "id", "user_id", "expires_at", "consumed_at", "revoked_at"),
-  ...fields(users, "name", "email", "password_hash"),
+  ...fields(users, "name", "email", "password_hash", "account_status"),
 }).from(resets).innerJoin(users, eq(users.id, resets.userId))
   .where(eq(resets.tokenHash, tokenHash)).limit(1);
 
@@ -17,8 +17,9 @@ export const lockEmail = async (client, email) => {
 
 export const findUserByEmail = async (email, client = db) => {
   const [user] = await client.select(fields(users, "id", "name", "email", "password_hash",
-    "auth_provider", "password_changed_at")).from(users)
-    .where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1);
+    "auth_provider", "password_changed_at", "account_status")).from(users)
+    .where(sql`LOWER(${users.email}) = LOWER(${email})`).limit(1)
+    .for("update");
   return user ?? null;
 };
 
@@ -88,7 +89,14 @@ export const findResetSessionByTokenHash = async (tokenHash, client = db) => {
 };
 
 export const getResetSessionForUpdate = async (tokenHash, client) => {
-  const [session] = await resetLookup(client, tokenHash).for("update", { of: [resets, users] });
+  // Lock the user first, matching suspension and account deletion lock ordering.
+  const [candidate] = await client.select({ userId: resets.userId }).from(resets)
+    .where(eq(resets.tokenHash, tokenHash)).limit(1);
+  if (!candidate) return null;
+  const [owner] = await client.select({ id: users.id }).from(users)
+    .where(eq(users.id, candidate.userId)).for("update");
+  if (!owner) return null;
+  const [session] = await resetLookup(client, tokenHash).for("update", { of: resets });
   return session ?? null;
 };
 

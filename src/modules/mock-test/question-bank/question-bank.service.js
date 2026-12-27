@@ -55,7 +55,7 @@ export async function updateBank(id,input) {
 export async function deleteBank(id) {
   await db.transaction(async tx=>{
     await requireBank(id,tx,true);
-    if(await repo.bankInUse(tx,id))throw new AppError("Remove all questions and course assignments before deleting this bank.",409);
+    if(await repo.bankInUse(tx,id))throw new AppError("Remove all questions, course assignments and draft live tests before deleting this bank. Published live tests retain their bank reference.",409);
     await repo.deleteBank(tx,id);
   });
 }

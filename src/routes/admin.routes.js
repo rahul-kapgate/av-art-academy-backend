@@ -22,7 +22,16 @@ import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
 
 import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
 
+import pyqResultsRoutes from "../modules/pyq/results/pyq-results.routes.js";
+import mockResultsRoutes from "../modules/mock-test/results/mock-results.routes.js";
+
+import liveTestRoutes from "../modules/live-test/live-test.routes.js";
+
+import studentRoutes from "../modules/students/student.routes.js";
+
 const router = Router();
+router.use("/students",studentRoutes);
+router.use("/live-tests",liveTestRoutes);
 router.use("/checkout",adminCheckoutRoutes);
 router.use("/coupons",adminCouponRoutes);
 router.use("/enrollment-orders",orderRoutes);
@@ -31,8 +40,10 @@ router.use("/payments",paymentRoutes);
 router.use("/enrollments",adminEnrollmentRoutes);
 router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);
+router.use("/pyq/results",pyqResultsRoutes);
 
 router.use("/mock-test/banks", questionBankRoutes);
+router.use("/mock-test/results", mockResultsRoutes);
 
 router.use("/resources", resourceRoutes);
 

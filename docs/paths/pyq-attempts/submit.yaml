@@ -1,0 +1,74 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    },
+    {
+      "name": "attemptId",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "in": "path"
+    }
+  ],
+  "post": {
+    "tags": [
+      "Student PYQ Tests"
+    ],
+    "summary": "Submit PYQ attempt",
+    "description": "Server calculates marks and counts. Repeat submit returns the same result.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "$ref": "../../components/schemas/pyq-attempts.yaml#/Attempt"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and enabled PYQ Tests module required"
+      },
+      "404": {
+        "description": "Paper, attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt conflict or incomplete paper"
+      }
+    }
+  }
+}

@@ -1,0 +1,488 @@
+{
+  "Test": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "upcoming",
+          "live",
+          "ended",
+          "cancelled"
+        ]
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "endsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "durationMinutes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "totalQuestions": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "marksPerCorrect": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "negativeMarking": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "analysisAvailable": {
+        "type": "boolean"
+      },
+      "serverNow": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "Attempt": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "liveTestId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "courseId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "in_progress",
+          "submitted",
+          "expired"
+        ]
+      },
+      "totalQuestions": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "startedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "deadlineAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "completedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "remainingSeconds": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "resultAvailable": {
+        "type": "boolean"
+      },
+      "score": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "correctCount": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "incorrectCount": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "unansweredCount": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "serverNow": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "Question": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "position": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "hasImage": {
+        "type": "boolean"
+      },
+      "selectedOptionId": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "markedForReview": {
+        "type": "boolean"
+      },
+      "answeredAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    }
+  },
+  "TestListItem": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "upcoming",
+          "live",
+          "ended",
+          "cancelled"
+        ]
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "endsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "durationMinutes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "totalQuestions": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "marksPerCorrect": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "negativeMarking": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "analysisAvailable": {
+        "type": "boolean"
+      },
+      "serverNow": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "attempt": {
+        "type": "object",
+        "nullable": true,
+        "allOf": [
+          {
+            "$ref": "#/Attempt"
+          }
+        ]
+      }
+    }
+  },
+  "ResultQuestion": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "position": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "hasImage": {
+        "type": "boolean"
+      },
+      "selectedOptionId": {
+        "type": "integer",
+        "minimum": 0,
+        "nullable": true
+      },
+      "markedForReview": {
+        "type": "boolean"
+      },
+      "answeredAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "correctOptionId": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "isCorrect": {
+        "type": "boolean",
+        "nullable": true
+      }
+    }
+  },
+  "Detail": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "attempt": {
+        "type": "object",
+        "nullable": true,
+        "allOf": [
+          {
+            "$ref": "#/Attempt"
+          }
+        ]
+      }
+    }
+  },
+  "Paper": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Question"
+        }
+      }
+    }
+  },
+  "Start": {
+    "type": "object",
+    "properties": {
+      "created": {
+        "type": "boolean"
+      },
+      "test": {
+        "$ref": "#/Test"
+      },
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Question"
+        }
+      }
+    }
+  },
+  "Result": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/ResultQuestion"
+        }
+      }
+    }
+  },
+  "Answer": {
+    "type": "object",
+    "additionalProperties": false,
+    "minProperties": 1,
+    "properties": {
+      "selectedOptionId": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647,
+        "nullable": true
+      },
+      "markedForReview": {
+        "type": "boolean"
+      }
+    }
+  },
+  "AnswerSaved": {
+    "type": "object",
+    "properties": {
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "question": {
+        "$ref": "#/Question"
+      }
+    }
+  },
+  "List": {
+    "type": "object",
+    "properties": {
+      "tests": {
+        "type": "array",
+        "items": {
+          "$ref": "#/TestListItem"
+        }
+      },
+      "pagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "serverNow": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "Image": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "expiresIn": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "Analysis": {
+    "type": "object",
+    "properties": {
+      "analysisAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri"
+      }
+    }
+  }
+}

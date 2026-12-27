@@ -1,0 +1,124 @@
+{
+  "Progress": {
+    "type": "object",
+    "properties": {
+      "positionSeconds": {
+        "type": "integer"
+      },
+      "observedDurationSeconds": {
+        "type": "integer",
+        "nullable": true
+      },
+      "completedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    }
+  },
+  "Lecture": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "durationSeconds": {
+        "type": "integer",
+        "nullable": true
+      },
+      "hasThumbnail": {
+        "type": "boolean"
+      },
+      "progress": {
+        "$ref": "#/Progress"
+      }
+    }
+  },
+  "Detail": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "durationSeconds": {
+        "type": "integer",
+        "nullable": true
+      },
+      "hasThumbnail": {
+        "type": "boolean"
+      },
+      "progress": {
+        "$ref": "#/Progress"
+      },
+      "sectionId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "videoProvider": {
+        "type": "string"
+      },
+      "videoId": {
+        "type": "string"
+      },
+      "embedUrl": {
+        "type": "string"
+      },
+      "mediaVersion": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  },
+  "Section": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "lectures": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Lecture"
+        }
+      }
+    }
+  }
+}

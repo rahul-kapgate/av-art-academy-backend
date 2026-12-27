@@ -1,0 +1,291 @@
+{
+  "Test": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "totalQuestions": {
+        "type": "integer"
+      }
+    }
+  },
+  "Pagination": {
+    "type": "object",
+    "properties": {
+      "page": {
+        "type": "integer"
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      },
+      "totalPages": {
+        "type": "integer"
+      }
+    }
+  },
+  "Summary": {
+    "type": "object",
+    "properties": {
+      "participants": {
+        "type": "integer"
+      },
+      "submitted": {
+        "type": "integer"
+      },
+      "expired": {
+        "type": "integer"
+      },
+      "deletedAccounts": {
+        "type": "integer"
+      },
+      "averageScore": {
+        "type": "number",
+        "nullable": true
+      },
+      "lowestScore": {
+        "type": "integer",
+        "nullable": true
+      },
+      "highestScore": {
+        "type": "integer",
+        "nullable": true
+      }
+    }
+  },
+  "QuestionStats": {
+    "type": "object",
+    "properties": {
+      "questionId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "position": {
+        "type": "integer"
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "difficulty": {
+        "type": "string"
+      },
+      "correct": {
+        "type": "integer"
+      },
+      "incorrect": {
+        "type": "integer"
+      },
+      "unanswered": {
+        "type": "integer"
+      }
+    }
+  },
+  "Analytics": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "summary": {
+        "$ref": "#/Summary"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/QuestionStats"
+        }
+      }
+    }
+  },
+  "Attempt": {
+    "type": "object",
+    "properties": {
+      "attemptId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "userId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "courseTitle": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "submitted",
+          "expired"
+        ]
+      },
+      "score": {
+        "type": "integer"
+      },
+      "correctCount": {
+        "type": "integer"
+      },
+      "incorrectCount": {
+        "type": "integer"
+      },
+      "unansweredCount": {
+        "type": "integer"
+      },
+      "startedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "completedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "elapsedSeconds": {
+        "type": "integer"
+      },
+      "rank": {
+        "type": "integer",
+        "nullable": true
+      }
+    }
+  },
+  "Results": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "results": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Attempt"
+        }
+      },
+      "pagination": {
+        "$ref": "#/Pagination"
+      }
+    }
+  },
+  "Answer": {
+    "type": "object",
+    "properties": {
+      "questionId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "position": {
+        "type": "integer"
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "difficulty": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "selectedOptionId": {
+        "type": "integer",
+        "nullable": true
+      },
+      "markedForReview": {
+        "type": "boolean"
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "hasImage": {
+        "type": "boolean"
+      }
+    }
+  },
+  "Individual": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Answer"
+        }
+      }
+    }
+  },
+  "Leaderboard": {
+    "type": "object",
+    "properties": {
+      "test": {
+        "$ref": "#/Test"
+      },
+      "own": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          }
+        }
+      },
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rank": {
+              "type": "integer"
+            },
+            "position": {
+              "type": "integer"
+            },
+            "score": {
+              "type": "integer"
+            },
+            "isYou": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "pagination": {
+        "$ref": "#/Pagination"
+      }
+    }
+  }
+}

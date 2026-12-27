@@ -1,0 +1,60 @@
+{
+  "parameters": [
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Live Test Management"
+    ],
+    "summary": "View live test performance analytics",
+    "description": "Only after the test ends and all attempts have finalized. Students must have active access and a completed attempt. Rankings use score only; deleted accounts are excluded.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/live-results.yaml#/Analytics"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Access denied"
+      },
+      "404": {
+        "description": "Not found or no own attempt"
+      },
+      "409": {
+        "description": "Test has not ended or results are still being finalized"
+      }
+    }
+  }
+}

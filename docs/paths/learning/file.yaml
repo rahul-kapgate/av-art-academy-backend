@@ -1,0 +1,86 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "resourceId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Learning"
+    ],
+    "summary": "Read a protected PDF or image for the in-page resource viewer",
+    "description": "Rechecks student, active enrollment, module, assignment and publication. Reads the exact stored object, validates size and type, returns binary bytes with no-store. External links must use the access endpoint.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "PDF or image bytes",
+        "content": {
+          "application/pdf": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "image/jpeg": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "image/png": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "image/webp": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid ID or external link"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Access denied"
+      },
+      "404": {
+        "description": "Resource or stored file missing"
+      },
+      "409": {
+        "description": "Invalid stored file"
+      },
+      "429": {
+        "description": "Viewer busy"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    }
+  }
+}

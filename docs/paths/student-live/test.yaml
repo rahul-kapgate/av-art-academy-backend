@@ -1,0 +1,68 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Live Tests"
+    ],
+    "summary": "Get live test schedule and personal attempt",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/student-live.yaml#/Detail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Active enrollment and Live Tests access required"
+      },
+      "404": {
+        "description": "Test, attempt or question unavailable"
+      },
+      "409": {
+        "description": "Test not started, cancelled, closed, or result locked"
+      }
+    }
+  }
+}

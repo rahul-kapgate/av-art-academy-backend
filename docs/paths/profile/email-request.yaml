@@ -1,0 +1,115 @@
+{
+  "post": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "requestMyEmailChange",
+    "summary": "Send a verification code to the new email address",
+    "description": "Requires the current password. The login email does not change until the code is verified.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "newEmail",
+              "password"
+            ],
+            "properties": {
+              "newEmail": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 255
+              },
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "message",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "requestId",
+                    "expiresAt",
+                    "newEmail",
+                    "resendAfter"
+                  ],
+                  "properties": {
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "newEmail": {
+                      "type": "string",
+                      "format": "email",
+                      "maxLength": 255
+                    },
+                    "resendAfter": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "429": {
+        "description": "Too many requests"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      },
+      "409": {
+        "description": "Email already registered, or Google-only account"
+      },
+      "503": {
+        "description": "Unable to send the code"
+      }
+    }
+  }
+}

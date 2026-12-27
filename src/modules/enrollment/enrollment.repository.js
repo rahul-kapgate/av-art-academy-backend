@@ -1,6 +1,6 @@
 import {and,asc,count,desc,eq,ilike,inArray,or,sql} from "drizzle-orm";
 import {db} from "../../config/database.js";
-import {courses,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments,installments} from "../../db/schema.js";
+import {courses,courseDetails,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments,installments} from "../../db/schema.js";
 
 const courseSummary={id:courses.id,title:courses.title,slug:courses.slug,status:courses.status,thumbnailUrl:courses.thumbnailUrl,isFree:courses.isFree};
 const studentSummary={id:users.id,name:users.name,email:users.email,accountStatus:users.accountStatus};
@@ -63,3 +63,20 @@ export async function listInstallments(client,ids){
   return client.select().from(installments).where(inArray(installments.orderId,ids)).orderBy(asc(installments.installmentNumber));
 }
 export const createInstallments=(tx,rows)=>tx.insert(installments).values(rows).returning();
+
+
+// Recheck entitlement in the same SQL statement that reads the private contact.
+// Never expose a contact for another student's enrollment, expired/revoked
+// access, unpublished courses, or a pending payment.
+export async function getEnrolledCourseContact(client,userId,courseId,now=new Date()){
+  const [row]=await client.select({whatsappContact:courseDetails.whatsappContact})
+    .from(enrollments)
+    .innerJoin(courses,eq(courses.id,enrollments.courseId))
+    .innerJoin(courseDetails,eq(courseDetails.courseId,courses.id))
+    .innerJoin(users,eq(users.id,enrollments.userId))
+    .where(and(eq(enrollments.userId,userId),eq(enrollments.courseId,courseId),
+      eq(courses.status,"published"),eq(users.accountStatus,"active"),
+      sql`${state(now)}='active'`))
+    .limit(1);
+  return row?.whatsappContact??null;
+}

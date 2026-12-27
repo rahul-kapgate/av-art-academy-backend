@@ -58,7 +58,187 @@ tags:
   - name: PYQ Management
     description: Admin-only previous-year papers and shared course assignments
 
+  - name: Student Learning
+    description: Protected student dashboard and resources
+
+  - name: PYQ Test Results
+    description: Admin-only previous-year exam reporting and historical review
+
+  - name: Mock Test Results
+    description: Admin-only mock test reporting and historical review
+
+  - name: Student Mock Tests
+    description: Protected student mock test attempts, responses and results
+
+  - name: Student PYQ Tests
+    description: Protected previous-year paper attempts, answers and results
+
+  - name: Student Video Lessons
+    description: Protected lecture playback and personal progress
+
+  - name: Live Test Management
+    description: Admin scheduling, shared course assignments and immutable live papers
+
+  - name: Student Live Tests
+    description: Protected scheduled exams, shared deadline, personal answers and results
+
+  - name: Student Profile
+    description: Signed-in student personal information
+
+  - name: Student Security
+    description: Password change and signed-in devices
+
+  - name: Student Payments
+    description: Signed-in student payment history, installments and receipts
+
+  - name: Student Performance
+    description: Signed-in student results across mock, PYQ and live tests
+
+  - name: Student Management
+    description: Admin-only student directory and profile overview
+
 paths:
+  /api/v1/me/profile:
+    $ref: "./paths/profile/me.yaml"
+  /api/v1/me/profile/picture:
+    $ref: "./paths/profile/picture.yaml"
+  /api/v1/me/profile/email/request:
+    $ref: "./paths/profile/email-request.yaml"
+  /api/v1/me/profile/email/verify:
+    $ref: "./paths/profile/email-verify.yaml"
+  /api/v1/me/security:
+    $ref: "./paths/security/overview.yaml"
+  /api/v1/me/security/password:
+    $ref: "./paths/security/password.yaml"
+  /api/v1/me/security/sessions/revoke-others:
+    $ref: "./paths/security/revoke-others.yaml"
+  /api/v1/me/security/sessions/{sessionId}:
+    $ref: "./paths/security/session.yaml"
+  /api/v1/me/payments:
+    $ref: "./paths/student-payments/overview.yaml"
+  /api/v1/me/payments/transactions:
+    $ref: "./paths/student-payments/transactions.yaml"
+  /api/v1/me/payments/{paymentId}/receipt:
+    $ref: "./paths/student-payments/receipt.yaml"
+  /api/v1/me/performance:
+    $ref: "./paths/performance/overview.yaml"
+  /api/v1/me/performance/tests:
+    $ref: "./paths/performance/tests.yaml"
+
+  /api/v1/admin/students:
+    $ref: "./paths/students/list.yaml"
+  /api/v1/admin/students/stats:
+    $ref: "./paths/students/stats.yaml"
+  /api/v1/admin/students/{id}/live-test-results:
+    $ref: "./paths/students/live-test-results.yaml"
+  /api/v1/admin/students/{id}/account:
+    $ref: "./paths/students/account.yaml"
+  /api/v1/admin/students/{id}/status:
+    $ref: "./paths/students/status.yaml"
+  /api/v1/admin/students/{id}/revoke-sessions:
+    $ref: "./paths/students/revoke-sessions.yaml"
+  /api/v1/admin/students/{id}:
+    $ref: "./paths/students/detail.yaml"
+  /api/v1/admin/pyq/results:
+    $ref: "./paths/pyq-results/list.yaml"
+  /api/v1/admin/pyq/results/analytics:
+    $ref: "./paths/pyq-results/analytics.yaml"
+  /api/v1/admin/pyq/results/questions:
+    $ref: "./paths/pyq-results/questions.yaml"
+  /api/v1/admin/pyq/results/{attemptId}:
+    $ref: "./paths/pyq-results/detail.yaml"
+  /api/v1/admin/pyq/results/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/pyq-results/image.yaml"
+  /api/v1/admin/mock-test/results:
+    $ref: "./paths/mock-results/list.yaml"
+  /api/v1/admin/mock-test/results/analytics:
+    $ref: "./paths/mock-results/analytics.yaml"
+  /api/v1/admin/mock-test/results/questions:
+    $ref: "./paths/mock-results/questions.yaml"
+  /api/v1/admin/mock-test/results/{attemptId}:
+    $ref: "./paths/mock-results/detail.yaml"
+  /api/v1/admin/mock-test/results/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/mock-results/image.yaml"
+  /api/v1/me/courses/{courseId}/live-tests:
+    $ref: "./paths/student-live/collection.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}:
+    $ref: "./paths/student-live/test.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/attempt:
+    $ref: "./paths/student-live/attempt.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/attempt/questions/{questionId}:
+    $ref: "./paths/student-live/answer.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/attempt/submit:
+    $ref: "./paths/student-live/submit.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/attempt/result:
+    $ref: "./paths/student-live/result.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/attempt/questions/{questionId}/image:
+    $ref: "./paths/student-live/image.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/analysis:
+    $ref: "./paths/student-live/analysis.yaml"
+  /api/v1/me/courses/{courseId}/live-tests/{testId}/leaderboard:
+    $ref: "./paths/student-live/leaderboard.yaml"
+  /api/v1/admin/live-tests/{testId}/analytics:
+    $ref: "./paths/live-tests/analytics.yaml"
+  /api/v1/admin/live-tests/{testId}/results:
+    $ref: "./paths/live-tests/results.yaml"
+  /api/v1/admin/live-tests/{testId}/results/{attemptId}:
+    $ref: "./paths/live-tests/individual.yaml"
+  /api/v1/admin/live-tests:
+    $ref: "./paths/live-tests/collection.yaml"
+  /api/v1/admin/live-tests/{testId}:
+    $ref: "./paths/live-tests/item.yaml"
+  /api/v1/admin/live-tests/{testId}/publish:
+    $ref: "./paths/live-tests/publish.yaml"
+  /api/v1/admin/live-tests/{testId}/cancel:
+    $ref: "./paths/live-tests/cancel.yaml"
+  /api/v1/admin/live-tests/{testId}/questions/{questionId}/image:
+    $ref: "./paths/live-tests/image.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons:
+    $ref: "./paths/student-video/sections.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}:
+    $ref: "./paths/student-video/lecture.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}/progress:
+    $ref: "./paths/student-video/progress.yaml"
+  /api/v1/me/courses/{courseId}/video-lessons/lectures/{lectureId}/thumbnail:
+    $ref: "./paths/student-video/thumbnail.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests:
+    $ref: "./paths/pyq-attempts/availability.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts:
+    $ref: "./paths/pyq-attempts/attempts.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}:
+    $ref: "./paths/pyq-attempts/attempt.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/questions/{questionId}:
+    $ref: "./paths/pyq-attempts/answer.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/submit:
+    $ref: "./paths/pyq-attempts/submit.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/result:
+    $ref: "./paths/pyq-attempts/result.yaml"
+  /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/pyq-attempts/image.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests:
+    $ref: "./paths/mock-attempts/availability.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts:
+    $ref: "./paths/mock-attempts/attempts.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}:
+    $ref: "./paths/mock-attempts/attempt.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/questions/{questionId}:
+    $ref: "./paths/mock-attempts/answer.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/submit:
+    $ref: "./paths/mock-attempts/submit.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/result:
+    $ref: "./paths/mock-attempts/result.yaml"
+  /api/v1/me/courses/{courseId}/mock-tests/attempts/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/mock-attempts/image.yaml"
+  /api/v1/me/courses/by-slug/{slug}:
+    $ref: "./paths/learning/course.yaml"
+  /api/v1/me/courses/{courseId}/modules:
+    $ref: "./paths/learning/modules.yaml"
+  /api/v1/me/courses/{courseId}/resources:
+    $ref: "./paths/learning/resources.yaml"
+  /api/v1/me/courses/{courseId}/resources/{resourceId}/access:
+    $ref: "./paths/learning/access.yaml"
+  /api/v1/me/courses/{courseId}/resources/{resourceId}/file:
+    $ref: "./paths/learning/file.yaml"
   /health:
     get:
       tags:
@@ -147,8 +327,8 @@ paths:
   /api/v1/admin/courses/{id}/archive:
     $ref: "./paths/courses/archive.yaml"
 
-  /api/v1/admin/courses/upload-auth:
-    $ref: "./paths/courses/image-upload-auth.yaml"
+  /api/v1/admin/courses/{id}/images/{kind}:
+    $ref: "./paths/courses/image-upload.yaml"
 
   # ----------------------------------------------------------------
   # PUBLIC COURSES

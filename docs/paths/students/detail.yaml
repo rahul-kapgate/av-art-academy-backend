@@ -1,0 +1,191 @@
+{
+  "get": {
+    "tags": [
+      "Student Management"
+    ],
+    "operationId": "adminStudentDetail",
+    "summary": "Get student profile and read-only financial and completed-test summary",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "student": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "mobile": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accountStatus": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "suspended",
+                            "pending_deletion"
+                          ]
+                        },
+                        "authProvider": {
+                          "type": "string",
+                          "enum": [
+                            "email",
+                            "google",
+                            "both"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "enrollmentCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeAccessCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "deletionScheduledAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "email",
+                        "mobile",
+                        "accountStatus",
+                        "authProvider",
+                        "createdAt",
+                        "enrollmentCount",
+                        "activeAccessCount",
+                        "deletionScheduledAt"
+                      ]
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "paidPaise": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+$"
+                        },
+                        "outstandingPaise": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$"
+                        },
+                        "paymentEnvironment": {
+                          "type": "string",
+                          "enum": [
+                            "test",
+                            "live"
+                          ]
+                        },
+                        "completedTests": {
+                          "type": "object",
+                          "properties": {
+                            "mock": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "pyq": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "live": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "mock",
+                            "pyq",
+                            "live"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "paidPaise",
+                        "outstandingPaise",
+                        "paymentEnvironment",
+                        "completedTests"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "student",
+                    "summary"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "data"
+              ]
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Administrator role required"
+      },
+      "500": {
+        "description": "Unable to load student information"
+      },
+      "404": {
+        "description": "Student not found"
+      }
+    }
+  }
+}

@@ -13,7 +13,9 @@ export const otpVerifications = pgTable("otp_verifications", {
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'date' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	userId: uuid("user_id"),
+	targetEmail: varchar("target_email", { length: 255 }),
 }, (table) => [
+	index("idx_otp_email_change_user").on(table.userId, table.createdAt).where(sql`purpose = 'email_change'`),
 	index("idx_otp_account_deletion_user").on(table.userId, table.createdAt).where(sql`purpose = 'account_deletion'`),
 	index("idx_otp_forgot_password_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((purpose)::text = 'forgot_password'::text)`),
 	foreignKey({
@@ -27,7 +29,8 @@ export const otpVerifications = pgTable("otp_verifications", {
 			name: "fk_otp_user"
 		}).onDelete("cascade"),
 	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
-	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying])::text[])`),
+	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying, 'email_change'::character varying])::text[])`),
+	check("otp_target_email_check", sql`(purpose = 'email_change') = (target_email IS NOT NULL)`),
 ]).enableRLS();
 
 export const pendingUsers = pgTable("pending_users", {
@@ -97,6 +100,9 @@ export const users = pgTable("users", {
 	email: varchar({ length: 255 }).notNull(),
 	mobile: varchar({ length: 15 }),
 	profilePicture: text("profile_picture"),
+	avatarStorageProvider: varchar("avatar_storage_provider", { length: 40 }),
+	avatarStorageBucket: varchar("avatar_storage_bucket", { length: 255 }),
+	avatarObjectKey: text("avatar_object_key"),
 	googleId: varchar("google_id", { length: 255 }),
 	authProvider: varchar("auth_provider", { length: 20 }).default('email').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -114,7 +120,8 @@ export const users = pgTable("users", {
 			name: "fk_users_role"
 		}),
 	index("idx_users_due_deletion").on(table.deletionScheduledAt).where(sql`account_status = 'pending_deletion'`),
-	check("users_account_deletion_check", sql`(account_status = 'active' AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
+	check("users_account_deletion_check", sql`(account_status IN ('active','suspended') AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
+	check("users_avatar_check", sql`num_nonnulls(avatar_storage_provider, avatar_storage_bucket, avatar_object_key) IN (0, 3)`),
 	unique("users_email_unique").on(table.email),
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),
@@ -700,4 +707,308 @@ export const paymentWebhookEvents = pgTable("payment_webhook_events", {
   unique("webhook_event_unique").on(t.provider,t.environment,t.eventId),
   index("idx_webhook_event_state").on(t.status,t.receivedAt),
   check("webhook_event_check",sql`provider = 'razorpay' AND environment IN ('test','live') AND status IN ('received','processed','failed') AND attempts >= 0 AND payload_hash ~ '^[a-f0-9]{64}$' AND ((status = 'processed') = (processed_at IS NOT NULL))`),
+]).enableRLS();
+
+// An attempt owns immutable question and scoring snapshots. Source questions may
+// later be edited or deleted without changing an existing attempt or its score.
+export const mockTestAttempts = pgTable("mock_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  bankId: uuid("bank_id"),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_mock_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_mock_attempt_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_mock_attempt_bank"}).onDelete("set null"),
+  uniqueIndex("mock_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL`),
+  index("idx_mock_attempt_user_course_created").on(t.userId,t.courseId,t.createdAt),
+  index("idx_mock_attempt_course").on(t.courseId),
+  index("idx_mock_attempt_deadline").on(t.deadlineAt).where(sql`status = 'in_progress'`),
+  check("mock_attempt_status_check",sql`status IN ('in_progress','submitted','expired')`),
+  check("mock_attempt_config_check",sql`total_questions > 0 AND duration_minutes > 0 AND deadline_at > started_at`),
+  check("mock_attempt_result_check",sql`
+    (status = 'in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score = correct_count AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+export const mockTestAttemptQuestions = pgTable("mock_test_attempt_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId],foreignColumns:[mockTestAttempts.id],name:"fk_mock_attempt_question_attempt"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[mockQuestions.id],name:"fk_mock_attempt_source_question"}).onDelete("set null"),
+  unique("mock_attempt_question_position_unique").on(t.attemptId,t.position),
+  unique("mock_attempt_question_source_unique").on(t.attemptId,t.sourceQuestionId),
+  index("idx_mock_attempt_question_source").on(t.sourceQuestionId),
+  index("idx_mock_attempt_question_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("mock_attempt_question_position_check",sql`position > 0`),
+  check("mock_attempt_question_difficulty_check",sql`difficulty IN ('easy','medium','hard')`),
+  check("mock_attempt_question_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) AND (selected_option_id IS NULL OR options @> jsonb_build_array(jsonb_build_object('id', selected_option_id))) ELSE false END`),
+  check("mock_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
+  check("mock_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();
+
+// Fixed-paper PYQ attempt and historical question snapshots.
+export const pyqTestAttempts = pgTable("pyq_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  paperId: uuid("paper_id"),
+  paperTitle: varchar("paper_title",{length:180}).notNull(),
+  paperYear: integer("paper_year").notNull(),
+  examDay: integer("exam_day"),
+  totalMarks: integer("total_marks").notNull(),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_pyq_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_pyq_attempt_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_pyq_attempt_paper"}).onDelete("set null"),
+  uniqueIndex("pyq_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL`),
+  index("idx_pyq_attempt_user_course_created").on(t.userId,t.courseId,t.createdAt),
+  index("idx_pyq_attempt_course").on(t.courseId),
+  index("idx_pyq_attempt_deadline").on(t.deadlineAt).where(sql`status = 'in_progress'`),
+  check("pyq_attempt_status_check",sql`status IN ('in_progress','submitted','expired')`),
+  check("pyq_attempt_config_check",sql`total_questions BETWEEN 1 AND 500 AND duration_minutes BETWEEN 1 AND 600 AND deadline_at > started_at AND total_marks BETWEEN total_questions AND total_questions * 100 AND paper_year BETWEEN 1900 AND 2200 AND (exam_day IS NULL OR exam_day BETWEEN 1 AND 31)`),
+  check("pyq_attempt_result_check",sql`
+    (status = 'in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score BETWEEN correct_count AND total_marks AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+export const pyqTestAttemptQuestions = pgTable("pyq_test_attempt_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  marks: integer().notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId],foreignColumns:[pyqTestAttempts.id],name:"fk_pyq_attempt_question_attempt"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[pyqQuestions.id],name:"fk_pyq_attempt_source_question"}).onDelete("set null"),
+  unique("pyq_attempt_question_position_unique").on(t.attemptId,t.position),
+  unique("pyq_attempt_question_source_unique").on(t.attemptId,t.sourceQuestionId),
+  index("idx_pyq_attempt_question_source").on(t.sourceQuestionId),
+  index("idx_pyq_attempt_question_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("pyq_attempt_question_position_check",sql`position > 0`),
+  check("pyq_attempt_question_difficulty_check",sql`difficulty IN ('easy','medium','hard') AND marks BETWEEN 1 AND 100`),
+  check("pyq_attempt_question_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) AND (selected_option_id IS NULL OR options @> jsonb_build_array(jsonb_build_object('id', selected_option_id))) ELSE false END`),
+  check("pyq_attempt_question_answer_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL)`),
+  check("pyq_attempt_question_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();
+
+// Playback progress belongs to a student, course and shared lecture.
+// A media version prevents stale player writes after a video replacement.
+export const videoLectureProgress = pgTable("video_lecture_progress", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id").notNull(),
+  courseId: uuid("course_id").notNull(),
+  lectureId: uuid("lecture_id").notNull(),
+  mediaVersion: char("media_version",{length:64}).notNull(),
+  positionSeconds: integer("position_seconds").default(0).notNull(),
+  observedDurationSeconds: integer("observed_duration_seconds"),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_video_progress_user"}).onDelete("cascade"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_video_progress_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.lectureId],foreignColumns:[videoLectures.id],name:"fk_video_progress_lecture"}).onDelete("cascade"),
+  unique("video_progress_owner_lecture_unique").on(t.userId,t.courseId,t.lectureId),
+  index("idx_video_progress_lecture").on(t.lectureId),
+  index("idx_video_progress_course").on(t.courseId),
+  check("video_progress_values_check",sql`position_seconds >= 0 AND (observed_duration_seconds IS NULL OR observed_duration_seconds > 0) AND media_version ~ '^[a-f0-9]{64}$'`),
+]).enableRLS();
+
+// One scheduled test can be assigned to multiple courses. The paper is frozen
+// at publication, independently of later changes to the question bank.
+export const liveTests = pgTable("live_tests", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  bankId: uuid("bank_id").notNull(),
+  title: varchar({length:180}).notNull(),
+  description: text(),
+  status: varchar({length:20}).default("draft").notNull(),
+  startsAt: timestamp("starts_at",{withTimezone:true,mode:"date"}).notNull(),
+  endsAt: timestamp("ends_at",{withTimezone:true,mode:"date"}).notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  easyCount: integer("easy_count").notNull(),
+  mediumCount: integer("medium_count").notNull(),
+  hardCount: integer("hard_count").notNull(),
+  analysisAt: timestamp("analysis_at",{withTimezone:true,mode:"date"}),
+  analysisUrl: text("analysis_url"),
+  publishedAt: timestamp("published_at",{withTimezone:true,mode:"date"}),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_live_tests_bank"}).onDelete("restrict"),
+  foreignKey({columns:[t.createdBy],foreignColumns:[users.id],name:"fk_live_tests_creator"}).onDelete("set null"),
+  index("idx_live_tests_bank").on(t.bankId),
+  index("idx_live_tests_schedule").on(t.status,t.startsAt),
+  check("live_tests_status_check",sql`status IN ('draft','published','cancelled') AND ((status='draft' AND published_at IS NULL) OR (status IN ('published','cancelled') AND published_at IS NOT NULL AND published_at < starts_at))`),
+  check("live_tests_schedule_check",sql`duration_minutes BETWEEN 1 AND 600 AND ends_at = starts_at + duration_minutes * interval '1 minute' AND (analysis_at IS NULL OR analysis_at >= ends_at) AND (analysis_url IS NULL OR analysis_at IS NOT NULL)`),
+  check("live_tests_counts_check",sql`easy_count >= 0 AND medium_count >= 0 AND hard_count >= 0 AND easy_count <= 100 AND medium_count <= 100 AND hard_count <= 100 AND easy_count + medium_count + hard_count BETWEEN 1 AND 100`),
+]).enableRLS();
+
+export const courseLiveTests = pgTable("course_live_tests", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_course_live_tests_course"}).onDelete("cascade"),
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_course_live_tests_test"}).onDelete("cascade"),
+  unique("course_live_tests_unique").on(t.courseId,t.liveTestId),
+  index("idx_course_live_tests_test").on(t.liveTestId),
+]).enableRLS();
+
+export const liveTestQuestions = pgTable("live_test_questions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  sourceQuestionId: uuid("source_question_id"),
+  position: integer().notNull(),
+  questionText: text("question_text").notNull(),
+  options: jsonb().notNull(),
+  correctOptionId: integer("correct_option_id").notNull(),
+  difficulty: varchar({length:20}).notNull(),
+  explanation: text(),
+  storageProvider: varchar("storage_provider",{length:40}),
+  storageBucket: varchar("storage_bucket",{length:255}),
+  objectKey: text("object_key"),
+}, t=>[
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_live_questions_test"}).onDelete("cascade"),
+  foreignKey({columns:[t.sourceQuestionId],foreignColumns:[mockQuestions.id],name:"fk_live_questions_source"}).onDelete("set null"),
+  unique("live_questions_id_test_unique").on(t.id,t.liveTestId),
+  unique("live_questions_position_unique").on(t.liveTestId,t.position),
+  unique("live_questions_source_unique").on(t.liveTestId,t.sourceQuestionId),
+  index("idx_live_questions_source").on(t.sourceQuestionId),
+  index("idx_live_questions_object").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key IS NOT NULL`),
+  check("live_questions_values_check",sql`position BETWEEN 1 AND 100 AND difficulty IN ('easy','medium','hard')`),
+  check("live_questions_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
+  check("live_questions_image_check",sql`(storage_provider IS NULL AND storage_bucket IS NULL AND object_key IS NULL) OR (storage_provider IS NOT NULL AND storage_bucket IS NOT NULL AND object_key IS NOT NULL)`),
+]).enableRLS();
+
+// One attempt per student and shared live test, not per assigned course.
+// Keep anonymized results after account deletion.
+export const liveTestAttempts = pgTable("live_test_attempts", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  userId: uuid("user_id"),
+  courseId: uuid("course_id").notNull(),
+  status: varchar({length:20}).default("in_progress").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  startedAt: timestamp("started_at",{withTimezone:true,mode:"date"}).notNull(),
+  deadlineAt: timestamp("deadline_at",{withTimezone:true,mode:"date"}).notNull(),
+  completedAt: timestamp("completed_at",{withTimezone:true,mode:"date"}),
+  score: integer(),
+  correctCount: integer("correct_count"),
+  incorrectCount: integer("incorrect_count"),
+  unansweredCount: integer("unanswered_count"),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.liveTestId],foreignColumns:[liveTests.id],name:"fk_live_attempt_test"}).onDelete("restrict"),
+  foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_live_attempt_user"}).onDelete("set null"),
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_live_attempt_course"}).onDelete("restrict"),
+  unique("live_attempt_student_test_unique").on(t.userId,t.liveTestId),
+  unique("live_attempt_id_test_unique").on(t.id,t.liveTestId),
+  index("idx_live_attempt_test").on(t.liveTestId),
+  index("idx_live_attempt_course").on(t.courseId),
+  index("idx_live_attempt_deadline").on(t.deadlineAt).where(sql`status='in_progress'`),
+  check("live_attempt_config_check",sql`total_questions BETWEEN 1 AND 100 AND deadline_at > started_at`),
+  check("live_attempt_status_check",sql`
+    (status='in_progress' AND completed_at IS NULL AND score IS NULL AND correct_count IS NULL AND incorrect_count IS NULL AND unanswered_count IS NULL)
+    OR (status IN ('submitted','expired') AND completed_at IS NOT NULL AND completed_at >= started_at AND completed_at <= deadline_at
+      AND (status <> 'expired' OR completed_at = deadline_at)
+      AND score IS NOT NULL AND correct_count IS NOT NULL AND incorrect_count IS NOT NULL AND unanswered_count IS NOT NULL
+      AND score = correct_count AND correct_count >= 0 AND incorrect_count >= 0 AND unanswered_count >= 0
+      AND correct_count + incorrect_count + unanswered_count = total_questions)
+  `),
+]).enableRLS();
+
+// Store answers separately; every student reads the same immutable paper.
+export const liveTestAnswers = pgTable("live_test_answers", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  liveTestId: uuid("live_test_id").notNull(),
+  questionId: uuid("question_id").notNull(),
+  selectedOptionId: integer("selected_option_id"),
+  markedForReview: boolean("marked_for_review").default(false).notNull(),
+  answeredAt: timestamp("answered_at",{withTimezone:true,mode:"date"}),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.attemptId,t.liveTestId],foreignColumns:[liveTestAttempts.id,liveTestAttempts.liveTestId],name:"fk_live_answer_attempt_test"}).onDelete("cascade"),
+  foreignKey({columns:[t.questionId,t.liveTestId],foreignColumns:[liveTestQuestions.id,liveTestQuestions.liveTestId],name:"fk_live_answer_question_test"}).onDelete("restrict"),
+  unique("live_answer_attempt_question_unique").on(t.attemptId,t.questionId),
+  index("idx_live_answer_question").on(t.questionId,t.liveTestId),
+  check("live_answer_value_check",sql`(selected_option_id IS NULL) = (answered_at IS NULL) AND (selected_option_id IS NULL OR selected_option_id > 0)`),
+]).enableRLS();
+
+export const studentAccountActions = pgTable("student_account_actions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  studentId: uuid("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+  action: varchar({ length: 30 }).notNull(),
+  reason: varchar({ length: 500 }).notNull(),
+  revokedSessions: integer("revoked_sessions").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, table => [
+  index("idx_student_account_actions_student").on(table.studentId, table.createdAt.desc()),
+  check("student_account_actions_action_check", sql`action IN ('suspended','reactivated','sessions_revoked')`),
+  check("student_account_actions_reason_check", sql`length(btrim(reason)) > 0`),
+  check("student_account_actions_count_check", sql`revoked_sessions >= 0`),
 ]).enableRLS();

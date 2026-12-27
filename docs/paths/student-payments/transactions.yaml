@@ -1,0 +1,198 @@
+{
+  "get": {
+    "tags": [
+      "Student Payments"
+    ],
+    "operationId": "getMyTransactions",
+    "summary": "Completed payments and refunds",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "transactions",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "transactions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "orderId",
+                          "course",
+                          "installmentNumber",
+                          "type",
+                          "provider",
+                          "method",
+                          "amountPaise",
+                          "currency",
+                          "paidAt",
+                          "reference",
+                          "receiptNumber"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "orderId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "course": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "title",
+                              "slug",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "installmentNumber": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "collection",
+                              "refund"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "razorpay",
+                              "offline"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amountPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "receiptNumber": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      },
+      "400": {
+        "description": "Invalid pagination"
+      }
+    }
+  }
+}

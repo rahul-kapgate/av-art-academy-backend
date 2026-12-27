@@ -1,0 +1,84 @@
+{
+  "get": {
+    "tags": [
+      "Student Management"
+    ],
+    "operationId": "adminStudentStats",
+    "summary": "Get global student statistics",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "totalStudents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activeAccounts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "enrolledStudents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activeAccessStudents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "totalStudents",
+                    "activeAccounts",
+                    "enrolledStudents",
+                    "activeAccessStudents"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "data"
+              ]
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Administrator role required"
+      },
+      "500": {
+        "description": "Unable to load student information"
+      }
+    }
+  }
+}

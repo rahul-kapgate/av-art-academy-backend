@@ -2,11 +2,19 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { connectDatabase, pool } from "./config/database.js";
 import logger from "./config/logger.js";
+import { startMockAttemptExpiryWorker } from "./modules/mock-test/attempts/attempt.expiry.js";
+
+import { startPyqAttemptExpiryWorker } from "./modules/pyq/attempts/attempt.expiry.js";
+
+import { startLiveAttemptExpiryWorker } from "./modules/live-test/student/student-live.expiry.js";
 
 const startServer = async () => {
   try {
     // Connect to PostgreSQL
     await connectDatabase();
+    const stopMockExpiry = startMockAttemptExpiryWorker();
+    const stopPyqExpiry = startPyqAttemptExpiryWorker();
+    const stopLiveExpiry = startLiveAttemptExpiryWorker();
 
     // Start Express server
     const server = app.listen(env.port, () => {
@@ -16,6 +24,9 @@ const startServer = async () => {
     // Graceful shutdown
     const shutdown = async (signal) => {
       logger.info(`${signal} received. Shutting down...`);
+      stopMockExpiry();
+      stopPyqExpiry();
+      stopLiveExpiry();
 
       server.close(async () => {
         await pool.end();

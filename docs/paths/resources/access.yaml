@@ -70,6 +70,6 @@
         "description": "Storage unavailable"
       }
     },
-    "description": "Only free previews are accessible until enrollment is implemented. Signed file URLs expire in 5 minutes. External links do not expire."
+    "description": "Only free previews are accessible through this public endpoint. Enrolled students use the protected Student Learning resource access endpoint. Signed file URLs expire in 5 minutes. External links do not expire."
   }
 }

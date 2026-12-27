@@ -1,0 +1,99 @@
+{
+  "parameters": [
+    {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "resourceId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "mode",
+      "in": "query",
+      "required": false,
+      "schema": {
+        "type": "string",
+        "enum": [
+          "view",
+          "download"
+        ],
+        "default": "view"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Student Learning"
+    ],
+    "summary": "Get authorized resource URL",
+    "description": "Checks enrollment, enabled module, course assignment and published resource. Signed file URLs expire in 300 seconds. S3 download mode requests an attachment; for ImageKit images the client downloads the signed image. External HTTPS links do not expire.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "download": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Student role, active enrollment or enabled module required"
+      },
+      "404": {
+        "description": "Resource not assigned or unpublished"
+      },
+      "409": {
+        "description": "Resource unavailable"
+      },
+      "503": {
+        "description": "Storage unavailable"
+      }
+    }
+  }
+}

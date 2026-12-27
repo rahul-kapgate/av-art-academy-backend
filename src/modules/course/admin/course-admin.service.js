@@ -132,11 +132,7 @@ export const createAdminCourse = async ({ input, adminUserId }) => {
 
     const details = await createCourseDetails(
       course.id,
-      {
-        bannerPath: input.bannerPath,
-        bannerFileId: input.bannerFileId,
-        bannerUrl: input.bannerUrl,
-      },
+      {},
       client,
     );
 

@@ -1,0 +1,96 @@
+{
+  "post": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "verifyMyEmailChange",
+    "summary": "Verify the code and change the login email",
+    "description": "Signs the student out of every device and notifies the previous address.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId",
+              "otp"
+            ],
+            "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "otp": {
+                "type": "string",
+                "pattern": "^\\d{6}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "message",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "maxLength": 255
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "429": {
+        "description": "Too many requests"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      },
+      "409": {
+        "description": "Email already registered"
+      }
+    }
+  }
+}

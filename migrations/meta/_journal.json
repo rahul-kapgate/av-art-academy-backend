@@ -85,6 +85,55 @@
       "when": 1798262432017,
       "tag": "0011_offline_payment_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798306749771,
+      "tag": "0012_mock_test_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798308211884,
+      "tag": "0013_pyq_test_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798308848735,
+      "tag": "0014_video_lecture_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798309739084,
+      "tag": "0015_live_test_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798310051181,
+      "tag": "0016_live_test_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798351720365,
+      "tag": "0017_student_account_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798358247078,
+      "tag": "0018_student_profile_updates",
+      "breakpoints": true
     }
   ]
 }

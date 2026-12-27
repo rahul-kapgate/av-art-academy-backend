@@ -1,0 +1,277 @@
+{
+  "get": {
+    "tags": [
+      "Student Performance"
+    ],
+    "operationId": "getMyPerformance",
+    "summary": "Performance summary, trend and difficulty",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "courseId",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "type",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "all",
+            "mock",
+            "pyq",
+            "live"
+          ],
+          "default": "all"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "summary",
+                    "byType",
+                    "trend",
+                    "difficulty",
+                    "courses",
+                    "liveResultsPending"
+                  ],
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "required": [
+                        "completed",
+                        "averagePercentage",
+                        "bestPercentage",
+                        "accuracy"
+                      ],
+                      "properties": {
+                        "completed": {
+                          "type": "integer"
+                        },
+                        "averagePercentage": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "bestPercentage": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "accuracy": {
+                          "type": "number",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "byType": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "completed",
+                          "averagePercentage",
+                          "bestPercentage",
+                          "accuracy"
+                        ],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "mock",
+                              "pyq",
+                              "live"
+                            ]
+                          },
+                          "completed": {
+                            "type": "integer"
+                          },
+                          "averagePercentage": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "bestPercentage": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "accuracy": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "trend": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "title",
+                          "paperYear",
+                          "examDay",
+                          "completedAt",
+                          "score",
+                          "maxScore",
+                          "totalQuestions",
+                          "correctCount",
+                          "incorrectCount",
+                          "unansweredCount",
+                          "scorePercentage",
+                          "accuracy"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "mock",
+                              "pyq",
+                              "live"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "paperYear": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "examDay": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "score": {
+                            "type": "integer"
+                          },
+                          "maxScore": {
+                            "type": "integer"
+                          },
+                          "totalQuestions": {
+                            "type": "integer"
+                          },
+                          "correctCount": {
+                            "type": "integer"
+                          },
+                          "incorrectCount": {
+                            "type": "integer"
+                          },
+                          "unansweredCount": {
+                            "type": "integer"
+                          },
+                          "scorePercentage": {
+                            "type": "number"
+                          },
+                          "accuracy": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "difficulty": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "difficulty",
+                          "total",
+                          "correct",
+                          "correctRate"
+                        ],
+                        "properties": {
+                          "difficulty": {
+                            "type": "string",
+                            "enum": [
+                              "easy",
+                              "medium",
+                              "hard"
+                            ]
+                          },
+                          "total": {
+                            "type": "integer"
+                          },
+                          "correct": {
+                            "type": "integer"
+                          },
+                          "correctRate": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "courses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "liveResultsPending": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid filter"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  }
+}

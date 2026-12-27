@@ -1,0 +1,135 @@
+{
+  "parameters": [
+    {
+      "name": "page",
+      "in": "query",
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "default": 1
+      }
+    },
+    {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 20
+      }
+    },
+    {
+      "name": "search",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "maxLength": 255
+      }
+    },
+    {
+      "name": "courseId",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      }
+    },
+    {
+      "name": "bankId",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      }
+    },
+    {
+      "name": "status",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "enum": [
+          "submitted",
+          "expired",
+          "in_progress"
+        ]
+      }
+    },
+    {
+      "name": "from",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    {
+      "name": "to",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    {
+      "name": "userId",
+      "in": "query",
+      "required": false,
+      "description": "Restrict to the exact registered student UUID. Anonymous attempts are excluded when supplied.",
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Mock Test Results"
+    ],
+    "summary": "View mock test summary and difficulty analysis",
+    "description": "Admin only. Date filters apply to start date in IST, inclusive. Score and question statistics use finalized attempts only; in-progress attempts are included in participation counts. No mutations.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "$ref": "../../components/schemas/mock-results.yaml#/Analytics"
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid filters or identifier"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Attempt or image not found"
+      },
+      "409": {
+        "description": "Attempt not finalized"
+      }
+    }
+  }
+}

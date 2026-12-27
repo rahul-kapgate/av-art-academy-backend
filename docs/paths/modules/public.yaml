@@ -1,7 +1,7 @@
 get:
   tags: [Course Modules]
   summary: List visible module metadata for a published public course
-  description: No content or enrollment access is granted. Includes enabled modules only, in configured display order.
+  description: No content or enrollment access is granted. Includes enabled modules only, in configured display order. Metadata counts only assigned, published content. Mock-test format is planned; unsupported modules return null.
   security: []
   parameters:
     - name: id
@@ -37,6 +37,23 @@ get:
                           type: string
                         displayOrder:
                           type: integer
+                        metadata:
+                          type: object
+                          nullable: true
+                          description: Module-specific aggregates; absent fields do not apply.
+                          properties:
+                            resourceCount: { type: integer, minimum: 0 }
+                            questionCount: { type: integer, minimum: 0 }
+                            questionsPerTest: { type: integer, description: Planned mock test format }
+                            durationMinutes: { type: integer, description: Planned mock test time limit }
+                            paperCount: { type: integer, minimum: 0 }
+                            earliestYear: { type: integer, nullable: true }
+                            latestYear: { type: integer, nullable: true }
+                            minDurationMinutes: { type: integer, nullable: true }
+                            maxDurationMinutes: { type: integer, nullable: true }
+                            sectionCount: { type: integer, minimum: 0 }
+                            lectureCount: { type: integer, minimum: 0 }
+                            totalDurationSeconds: { type: integer, nullable: true, description: Null if any published lecture duration is unknown }
     "400":
       description: Invalid course ID
     "404":

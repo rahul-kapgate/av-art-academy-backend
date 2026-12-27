@@ -34,10 +34,6 @@ post:
             value:
               title: MAH AAC CET Complete Preparation
               shortDescription: Complete entrance exam preparation course.
-              thumbnailPath: /courses/thumbnails/aac-cet.jpg
-              thumbnailFileId: thumbnail-file-123
-              bannerPath: /courses/banners/aac-cet-banner.jpg
-              bannerFileId: banner-file-456
               visibility: public
               isFree: false
               priceAmount: 9999

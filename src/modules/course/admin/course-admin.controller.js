@@ -16,9 +16,7 @@ import {
   getAdminCourse,
 } from "./course-admin.service.js";
 
-import { env } from "../../../config/env.js";
-
-import { imagekit } from "../../../services/imagekit/imagekit.client.js";
+import { replaceCourseImage } from "./course-image.service.js";
 
 export const createCourse = async (req, res) => {
   const input = parseCreateCourseInput(req.body);
@@ -148,20 +146,13 @@ export const getCourse = async (req, res) => {
   });
 };
 
-export const getCourseImageUploadAuth = async (req, res) => {
-  const { token, expire, signature } =
-    imagekit.helper.getAuthenticationParameters();
-
-  return res.status(200).json({
-    success: true,
-
-    data: {
-      token,
-      expire,
-      signature,
-
-      publicKey: env.imagekitPublicKey,
-      urlEndpoint: env.imagekitUrlEndpoint,
-    },
+export const uploadCourseImage = async (req, res) => {
+  const courseId = parseCourseId(req.params.id);
+  const image = await replaceCourseImage({
+    courseId,
+    kind: req.params.kind,
+    bytes: req.body,
+    mimeType: req.get("content-type")?.split(";")[0].trim().toLowerCase(),
   });
+  return res.status(200).json({ success: true, message: "Course image saved.", data: { image } });
 };
