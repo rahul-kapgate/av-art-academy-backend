@@ -28,4 +28,5 @@ export const listInput=z.object({
   page:z.coerce.number().int().min(1).max(100000).default(1),
   limit:z.coerce.number().int().min(1).max(100).default(20),
   status:z.enum(["draft","published","cancelled"]).optional(),
+  courseId:uuid.optional(),
 });

@@ -1,0 +1,26 @@
+post:
+  tags: [Authentication]
+  summary: Restore or refresh admin session
+  security: []
+  description: |
+    Send the HttpOnly admin refresh cookie using credentials. Rotates the cookie,
+    returns current admin user details and access token. Does not extend session expiry.
+    The student refresh cookie and body refresh tokens are not accepted.
+  responses:
+    "200":
+      description: Admin session restored
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                $ref: "../../components/schemas/auth.yaml#/AuthSessionData"
+    "401":
+      description: Missing, expired, revoked or invalid admin session
+    "403":
+      description: Origin not allowed
+    "429":
+      description: Too many refresh requests

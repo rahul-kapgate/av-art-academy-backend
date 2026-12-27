@@ -1,0 +1,117 @@
+{
+  "get": {
+    "tags": [
+      "Admin Dashboard"
+    ],
+    "summary": "Six-month revenue and enrollment analytics",
+    "description": "Six calendar months in IST including the current partial month. Payments by settlement time and environment; new enrollments count the first confirmed order per enrollment across all environments. Free, manual and purchase are enrollment sources.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Dashboard analytics",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "paymentEnvironment": {
+                      "type": "string",
+                      "enum": [
+                        "test",
+                        "live"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "INR"
+                      ]
+                    },
+                    "months": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "month": {
+                            "type": "string"
+                          },
+                          "collectedPaise": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "refundedPaise": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "netRevenuePaise": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "newEnrollments": {
+                            "type": "integer"
+                          },
+                          "free": {
+                            "type": "integer"
+                          },
+                          "manual": {
+                            "type": "integer"
+                          },
+                          "purchase": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "month",
+                          "collectedPaise",
+                          "refundedPaise",
+                          "netRevenuePaise",
+                          "newEnrollments",
+                          "free",
+                          "manual",
+                          "purchase"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "paymentEnvironment",
+                    "currency",
+                    "months"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "data"
+              ]
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin access required"
+      },
+      "500": {
+        "description": "Unable to load dashboard"
+      }
+    }
+  }
+}

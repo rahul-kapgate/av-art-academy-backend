@@ -1,6 +1,6 @@
 import { db } from "../../../config/database.js";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { users, userSessions } from "../../../db/schema.js";
+import { users, userSessions, roles } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
 const loginFields = fields(users,
@@ -9,7 +9,7 @@ const loginFields = fields(users,
     "deletion_requested_at", "deletion_scheduled_at");
 
 export const findUserByIdForUpdate = async (userId, client) => {
-  const [user] = await client.select(loginFields).from(users).where(eq(users.id, userId)).for("update");
+  const [user] = await client.select({ ...loginFields, role: roles.slug }).from(users).innerJoin(roles, eq(users.roleId, roles.id)).where(eq(users.id, userId)).for("update", { of: users });
   return user ?? null;
 };
 

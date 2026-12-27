@@ -1,0 +1,38 @@
+get:
+  tags: [Admin Dashboard]
+  summary: Dashboard items requiring attention
+  security:
+    - bearerAuth: []
+  description: |
+    Admin only. Counts overdue confirmed manual installments using the IST calendar date,
+    pending collection transactions on non-cancelled orders in the current payment environment,
+    published live tests starting in the next 7 days, and draft courses.
+    Upcoming tests exclude tests already live, ended, cancelled or unpublished.
+    Financial amounts are integer paise strings.
+  responses:
+    "200":
+      description: Attention totals
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: {type: boolean}
+              data:
+                type: object
+                properties:
+                  overdueInstallments: {type: integer}
+                  overduePaise: {type: string}
+                  pendingPayments: {type: integer}
+                  upcomingLiveTests: {type: integer}
+                  draftCourses: {type: integer}
+                  paymentEnvironment: {type: string, enum: [test, live]}
+                  currency: {type: string, enum: [INR]}
+                  asOf: {type: string, format: date-time}
+                  upcomingUntil: {type: string, format: date-time}
+    "401":
+      description: Authentication required
+    "403":
+      description: Admin access required
+    "500":
+      description: Unable to load dashboard

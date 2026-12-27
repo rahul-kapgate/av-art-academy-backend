@@ -1,0 +1,43 @@
+get:
+  tags: [Admin Dashboard]
+  summary: Dashboard overview totals
+  security:
+    - bearerAuth: []
+  description: |
+    Admin only. Students count existing user-role accounts, including suspended accounts.
+    Active enrollments require an active student, published course, started and unexpired access.
+    Student, course and access totals are not scoped by payment environment.
+    Finance totals are scoped to test in development and live in production.
+    Net revenue includes successful collections less successful refunds settled this IST calendar month,
+    through asOf. Outstanding sums non-negative per-order balances of confirmed manual orders only.
+    Overdue installments are unpaid confirmed manual installments with due dates before today in IST.
+    All amounts are signed or unsigned integer paise strings, not rupees.
+  responses:
+    "200":
+      description: Overview
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: {type: boolean}
+              data:
+                type: object
+                properties:
+                  totalStudents: {type: integer}
+                  activeEnrollments: {type: integer}
+                  publishedCourses: {type: integer}
+                  monthRevenuePaise: {type: string, example: "8450000"}
+                  outstandingPaise: {type: string, example: "1800000"}
+                  overdueInstallments: {type: integer}
+                  overduePaise: {type: string, example: "250000"}
+                  paymentEnvironment: {type: string, enum: [test, live]}
+                  currency: {type: string, enum: [INR]}
+                  month: {type: string, example: "2026-12"}
+                  asOf: {type: string, format: date-time}
+    "401":
+      description: Authentication required
+    "403":
+      description: Admin access required
+    "500":
+      description: Unable to load dashboard
