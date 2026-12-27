@@ -1,18 +1,18 @@
 import { and, desc, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { env } from "../../config/env.js";
 import logger from "../../config/logger.js";
-import { otpVerifications as otps, passwordResetSessions, roles, userSessions, users } from "../../db/schema.js";
+import { otpVerifications as otps, passwordResetSessions, userSessions, users } from "../../db/schema.js";
 import { sendEmailChangeOtpEmail, sendEmailChangedNotice } from "../../services/email/resend.service.js";
 import AppError from "../../utils/AppError.js";
 import { generateOtp, hashOtp, verifyOtp } from "../../utils/otp.js";
 import { verifyPassword } from "../../utils/password.js";
+import { findStudent, invalidSession, requireSession } from "./student-access.js";
 
 const PURPOSE = "email_change";
 const MAX_PER_HOUR = 5;
 const ownOtp = userId => and(eq(otps.userId, userId), eq(otps.purpose, PURPOSE));
 // Bind the code to the new address as well as to the student.
 const otpPurpose = email => `${PURPOSE}:${email}`;
-const invalidSession = () => new AppError("Session is invalid or expired.", 401);
 const invalidCode = () => new AppError("Invalid or expired verification code.", 400, { code: "INVALID_OR_EXPIRED_OTP" });
 const emailTaken = () => new AppError("An account already exists with this email.", 409, { code: "EMAIL_ALREADY_REGISTERED" });
 
@@ -21,21 +21,6 @@ const emailTaken = () => new AppError("An account already exists with this email
 async function lockEmail(tx, email) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${email}))`);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email:${email}`}))`);
-}
-async function findStudent(client, userId, lock = false) {
-  const query = client.select({
-    id: users.id, email: users.email, passwordHash: users.passwordHash, passwordChangedAt: users.passwordChangedAt,
-  }).from(users).innerJoin(roles, eq(roles.id, users.roleId))
-    .where(and(eq(users.id, userId), eq(roles.slug, "user"), eq(users.accountStatus, "active")));
-  const [row] = await (lock ? query.for("update", { of: users }) : query);
-  if (!row) throw invalidSession();
-  return row;
-}
-async function requireSession(tx, userId, sessionId, now) {
-  const [session] = await tx.select({ id: userSessions.sessionId }).from(userSessions)
-    .where(and(eq(userSessions.userId, userId), eq(userSessions.sessionId, sessionId),
-      isNull(userSessions.revokedAt), gt(userSessions.expiresAt, now))).for("update");
-  if (!session) throw invalidSession();
 }
 async function requireAvailable(tx, email) {
   const [row] = await tx.select({ id: users.id }).from(users)

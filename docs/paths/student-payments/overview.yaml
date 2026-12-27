@@ -1,0 +1,315 @@
+{
+  "get": {
+    "tags": [
+      "Student Payments"
+    ],
+    "operationId": "getMyPayments",
+    "summary": "Payment totals, orders and installments",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "summary",
+                    "orders"
+                  ],
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "required": [
+                        "paidPaise",
+                        "duePaise",
+                        "overduePaise",
+                        "overdueCount",
+                        "nextInstallment"
+                      ],
+                      "properties": {
+                        "paidPaise": {
+                          "type": "string",
+                          "pattern": "^\\d+$",
+                          "example": "300000",
+                          "description": "Paise"
+                        },
+                        "duePaise": {
+                          "type": "string",
+                          "pattern": "^\\d+$",
+                          "example": "300000",
+                          "description": "Paise"
+                        },
+                        "overduePaise": {
+                          "type": "string",
+                          "pattern": "^\\d+$",
+                          "example": "300000",
+                          "description": "Paise"
+                        },
+                        "overdueCount": {
+                          "type": "integer"
+                        },
+                        "nextInstallment": {
+                          "type": "object",
+                          "required": [
+                            "courseTitle",
+                            "installmentNumber",
+                            "dueDate",
+                            "outstandingPaise"
+                          ],
+                          "properties": {
+                            "courseTitle": {
+                              "type": "string"
+                            },
+                            "installmentNumber": {
+                              "type": "integer"
+                            },
+                            "dueDate": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "outstandingPaise": {
+                              "type": "string",
+                              "pattern": "^\\d+$",
+                              "example": "300000",
+                              "description": "Paise"
+                            }
+                          },
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "course",
+                          "status",
+                          "source",
+                          "collectionMode",
+                          "currency",
+                          "accessStatus",
+                          "paymentStatus",
+                          "listPricePaise",
+                          "discountPaise",
+                          "finalAmountPaise",
+                          "paidPaise",
+                          "refundedPaise",
+                          "overpaidPaise",
+                          "duePaise",
+                          "createdAt",
+                          "installments"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "course": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "title",
+                              "slug",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "confirmed"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "manual",
+                              "purchase"
+                            ]
+                          },
+                          "collectionMode": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "full",
+                              "installments"
+                            ]
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "accessStatus": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "active",
+                              "expired",
+                              "revoked"
+                            ]
+                          },
+                          "paymentStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unpaid",
+                              "partially_paid",
+                              "paid",
+                              "refunded",
+                              "partially_refunded"
+                            ]
+                          },
+                          "listPricePaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "discountPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "finalAmountPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "paidPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "refundedPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "overpaidPaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "duePaise": {
+                            "type": "string",
+                            "pattern": "^\\d+$",
+                            "example": "300000",
+                            "description": "Paise"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "installments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "installmentNumber",
+                                "dueDate",
+                                "amountPaise",
+                                "paidPaise",
+                                "outstandingPaise",
+                                "status"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "installmentNumber": {
+                                  "type": "integer"
+                                },
+                                "dueDate": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "amountPaise": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$",
+                                  "example": "300000",
+                                  "description": "Paise"
+                                },
+                                "paidPaise": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$",
+                                  "example": "300000",
+                                  "description": "Paise"
+                                },
+                                "outstandingPaise": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$",
+                                  "example": "300000",
+                                  "description": "Paise"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "paid",
+                                    "overdue",
+                                    "partially_paid",
+                                    "pending"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  }
+}

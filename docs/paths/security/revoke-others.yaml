@@ -1,0 +1,115 @@
+{
+  "post": {
+    "tags": [
+      "Student Security"
+    ],
+    "operationId": "logoutMyOtherDevices",
+    "summary": "Sign out every device except this one",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "canChangePassword",
+                    "passwordChangedAt",
+                    "sessions",
+                    "deletionRecoveryDays"
+                  ],
+                  "properties": {
+                    "canChangePassword": {
+                      "type": "boolean"
+                    },
+                    "passwordChangedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "label",
+                          "platform",
+                          "signedInAt",
+                          "lastActiveAt",
+                          "isCurrent"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string",
+                            "example": "Chrome on Windows"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "web",
+                              "android",
+                              "ios",
+                              null
+                            ]
+                          },
+                          "signedInAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "lastActiveAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "isCurrent": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "deletionRecoveryDays": {
+                      "type": "integer",
+                      "description": "Days a student can recover an account after confirming deletion"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "429": {
+        "description": "Too many requests"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  }
+}

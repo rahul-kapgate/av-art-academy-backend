@@ -85,6 +85,15 @@ tags:
   - name: Student Profile
     description: Signed-in student personal information
 
+  - name: Student Security
+    description: Password change and signed-in devices
+
+  - name: Student Payments
+    description: Signed-in student payment history, installments and receipts
+
+  - name: Student Performance
+    description: Signed-in student results across mock, PYQ and live tests
+
   - name: Student Management
     description: Admin-only student directory and profile overview
 
@@ -97,6 +106,24 @@ paths:
     $ref: "./paths/profile/email-request.yaml"
   /api/v1/me/profile/email/verify:
     $ref: "./paths/profile/email-verify.yaml"
+  /api/v1/me/security:
+    $ref: "./paths/security/overview.yaml"
+  /api/v1/me/security/password:
+    $ref: "./paths/security/password.yaml"
+  /api/v1/me/security/sessions/revoke-others:
+    $ref: "./paths/security/revoke-others.yaml"
+  /api/v1/me/security/sessions/{sessionId}:
+    $ref: "./paths/security/session.yaml"
+  /api/v1/me/payments:
+    $ref: "./paths/student-payments/overview.yaml"
+  /api/v1/me/payments/transactions:
+    $ref: "./paths/student-payments/transactions.yaml"
+  /api/v1/me/payments/{paymentId}/receipt:
+    $ref: "./paths/student-payments/receipt.yaml"
+  /api/v1/me/performance:
+    $ref: "./paths/performance/overview.yaml"
+  /api/v1/me/performance/tests:
+    $ref: "./paths/performance/tests.yaml"
 
   /api/v1/admin/students:
     $ref: "./paths/students/list.yaml"

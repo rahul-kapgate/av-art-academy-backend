@@ -1,0 +1,224 @@
+{
+  "get": {
+    "tags": [
+      "Student Performance"
+    ],
+    "operationId": "getMyFinishedTests",
+    "summary": "Finished tests",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "courseId",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "type",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "all",
+            "mock",
+            "pyq",
+            "live"
+          ],
+          "default": "all"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "tests",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "tests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "title",
+                          "paperYear",
+                          "examDay",
+                          "completedAt",
+                          "score",
+                          "maxScore",
+                          "totalQuestions",
+                          "correctCount",
+                          "incorrectCount",
+                          "unansweredCount",
+                          "scorePercentage",
+                          "accuracy",
+                          "course",
+                          "canOpen"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "mock",
+                              "pyq",
+                              "live"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "paperYear": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "examDay": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "score": {
+                            "type": "integer"
+                          },
+                          "maxScore": {
+                            "type": "integer"
+                          },
+                          "totalQuestions": {
+                            "type": "integer"
+                          },
+                          "correctCount": {
+                            "type": "integer"
+                          },
+                          "incorrectCount": {
+                            "type": "integer"
+                          },
+                          "unansweredCount": {
+                            "type": "integer"
+                          },
+                          "scorePercentage": {
+                            "type": "number"
+                          },
+                          "accuracy": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "course": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "title",
+                              "slug"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "canOpen": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid filter"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  }
+}
