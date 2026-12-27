@@ -100,6 +100,16 @@
             "cancelled"
           ]
         }
+      },
+      {
+        "name": "courseId",
+        "in": "query",
+        "required": false,
+        "description": "Only tests assigned to this course (including draft assignments).",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
       }
     ]
   },

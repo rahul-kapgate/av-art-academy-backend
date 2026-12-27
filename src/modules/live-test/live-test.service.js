@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, exists } from "drizzle-orm";
 import { db } from "../../config/database.js";
 import AppError from "../../utils/AppError.js";
 import { liveTests as tests, courseLiveTests as assignments, liveTestQuestions as questions,
@@ -79,8 +79,10 @@ export function createLiveTestService(database=db,{clock=()=>new Date(),sign=get
       questions:selected.map(safeAdminQuestion)};
   }
   return {
-    list:({page,limit,status})=>database.transaction(async tx=>{
-      const where=status?eq(tests.status,status):undefined;
+    list:({page,limit,status,courseId})=>database.transaction(async tx=>{
+      const where=and(status?eq(tests.status,status):undefined,
+        courseId?exists(tx.select({id:assignments.liveTestId}).from(assignments)
+          .where(and(eq(assignments.liveTestId,tests.id),eq(assignments.courseId,courseId)))):undefined);
       const [n]=await tx.select({total:count()}).from(tests).where(where);
       const rows=await tx.select().from(tests).where(where).orderBy(desc(tests.startsAt),asc(tests.id)).limit(limit).offset((page-1)*limit);
       return {tests:rows.map(row=>summary(row,clock())),pagination:{page,limit,total:n.total,totalPages:Math.ceil(n.total/limit)}};
