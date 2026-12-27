@@ -31,7 +31,10 @@ import studentRoutes from "../modules/students/student.routes.js";
 
 import { adminAuthRoutes } from "../modules/auth/admin/admin-auth.routes.js";
 
+import { dashboardRoutes } from "../modules/dashboard/dashboard.routes.js";
+
 const router = Router();
+router.use("/dashboard", dashboardRoutes);
 router.use("/auth", adminAuthRoutes);
 router.use("/students",studentRoutes);
 router.use("/live-tests",liveTestRoutes);

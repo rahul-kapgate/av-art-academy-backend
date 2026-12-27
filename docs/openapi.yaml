@@ -21,6 +21,9 @@ servers:
     description: Local development
 
 tags:
+  - name: Admin Dashboard
+    description: Admin-only academy and financial overview
+
   - name: Health
     description: Server health APIs
 
@@ -274,6 +277,12 @@ paths:
 
   /api/v1/auth/register/resend:
     $ref: "./paths/auth/register-resend.yaml"
+
+  /api/v1/admin/dashboard/overview:
+    $ref: "./paths/dashboard/overview.yaml"
+
+  /api/v1/admin/dashboard/attention:
+    $ref: "./paths/dashboard/attention.yaml"
 
   /api/v1/admin/auth/login:
     $ref: "./paths/auth/admin-login.yaml"
