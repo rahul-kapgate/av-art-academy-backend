@@ -22,6 +22,7 @@ import {adminCouponRoutes} from "../modules/coupons/coupon.routes.js";
 
 import {adminCheckoutRoutes} from "../modules/checkout/checkout.routes.js";
 
+import pyqResultsRoutes from "../modules/pyq/results/pyq-results.routes.js";
 import mockResultsRoutes from "../modules/mock-test/results/mock-results.routes.js";
 
 import liveTestRoutes from "../modules/live-test/live-test.routes.js";
@@ -36,6 +37,7 @@ router.use("/payments",paymentRoutes);
 router.use("/enrollments",adminEnrollmentRoutes);
 router.use("/videos/sections",videoRoutes);
 router.use("/pyq/papers",pyqRoutes);
+router.use("/pyq/results",pyqResultsRoutes);
 
 router.use("/mock-test/banks", questionBankRoutes);
 router.use("/mock-test/results", mockResultsRoutes);

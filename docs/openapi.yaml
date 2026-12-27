@@ -61,6 +61,9 @@ tags:
   - name: Student Learning
     description: Protected student dashboard and resources
 
+  - name: PYQ Test Results
+    description: Admin-only previous-year exam reporting and historical review
+
   - name: Mock Test Results
     description: Admin-only mock test reporting and historical review
 
@@ -80,6 +83,16 @@ tags:
     description: Protected scheduled exams, shared deadline, personal answers and results
 
 paths:
+  /api/v1/admin/pyq/results:
+    $ref: "./paths/pyq-results/list.yaml"
+  /api/v1/admin/pyq/results/analytics:
+    $ref: "./paths/pyq-results/analytics.yaml"
+  /api/v1/admin/pyq/results/questions:
+    $ref: "./paths/pyq-results/questions.yaml"
+  /api/v1/admin/pyq/results/{attemptId}:
+    $ref: "./paths/pyq-results/detail.yaml"
+  /api/v1/admin/pyq/results/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/pyq-results/image.yaml"
   /api/v1/admin/mock-test/results:
     $ref: "./paths/mock-results/list.yaml"
   /api/v1/admin/mock-test/results/analytics:

@@ -1,0 +1,383 @@
+{
+  "Summary": {
+    "type": "object",
+    "properties": {
+      "totalAttempts": {
+        "type": "integer"
+      },
+      "uniqueStudents": {
+        "type": "integer"
+      },
+      "anonymousAttempts": {
+        "type": "integer"
+      },
+      "submitted": {
+        "type": "integer"
+      },
+      "expired": {
+        "type": "integer"
+      },
+      "inProgress": {
+        "type": "integer"
+      },
+      "completedAttempts": {
+        "type": "integer"
+      },
+      "averageScore": {
+        "type": "number",
+        "nullable": true
+      },
+      "lowestScore": {
+        "type": "integer",
+        "nullable": true
+      },
+      "highestScore": {
+        "type": "integer",
+        "nullable": true
+      },
+      "averagePercentage": {
+        "type": "number",
+        "nullable": true
+      },
+      "accuracy": {
+        "type": "number",
+        "nullable": true
+      },
+      "lowestPercentage": {
+        "type": "number",
+        "nullable": true
+      },
+      "highestPercentage": {
+        "type": "number",
+        "nullable": true
+      }
+    }
+  },
+  "Difficulty": {
+    "type": "object",
+    "properties": {
+      "difficulty": {
+        "type": "string"
+      },
+      "appearances": {
+        "type": "integer"
+      },
+      "correct": {
+        "type": "integer"
+      },
+      "incorrect": {
+        "type": "integer"
+      },
+      "unanswered": {
+        "type": "integer"
+      },
+      "correctRate": {
+        "type": "number",
+        "nullable": true
+      },
+      "accuracy": {
+        "type": "number",
+        "nullable": true
+      }
+    }
+  },
+  "QuestionStats": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      },
+      "sourceQuestionId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "difficulty": {
+        "type": "string"
+      },
+      "appearances": {
+        "type": "integer"
+      },
+      "correct": {
+        "type": "integer"
+      },
+      "incorrect": {
+        "type": "integer"
+      },
+      "unanswered": {
+        "type": "integer"
+      },
+      "correctRate": {
+        "type": "number",
+        "nullable": true
+      },
+      "accuracy": {
+        "type": "number",
+        "nullable": true
+      },
+      "paperTitle": {
+        "type": "string"
+      },
+      "paperYear": {
+        "type": "integer"
+      },
+      "examDay": {
+        "type": "integer",
+        "nullable": true
+      },
+      "position": {
+        "type": "integer"
+      },
+      "marks": {
+        "type": "integer"
+      }
+    }
+  },
+  "Attempt": {
+    "type": "object",
+    "properties": {
+      "attemptId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      },
+      "userId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "courseId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      },
+      "courseTitle": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "in_progress",
+          "submitted",
+          "expired"
+        ]
+      },
+      "totalQuestions": {
+        "type": "integer"
+      },
+      "durationMinutes": {
+        "type": "integer"
+      },
+      "startedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "deadlineAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "completedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "score": {
+        "type": "integer",
+        "nullable": true
+      },
+      "correctCount": {
+        "type": "integer",
+        "nullable": true
+      },
+      "incorrectCount": {
+        "type": "integer",
+        "nullable": true
+      },
+      "unansweredCount": {
+        "type": "integer",
+        "nullable": true
+      },
+      "elapsedSeconds": {
+        "type": "integer",
+        "nullable": true
+      },
+      "scorePercentage": {
+        "type": "number",
+        "nullable": true
+      },
+      "accuracy": {
+        "type": "number",
+        "nullable": true
+      },
+      "paperId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "paperTitle": {
+        "type": "string"
+      },
+      "paperYear": {
+        "type": "integer"
+      },
+      "examDay": {
+        "type": "integer",
+        "nullable": true
+      },
+      "totalMarks": {
+        "type": "integer"
+      }
+    }
+  },
+  "Question": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": false
+      },
+      "position": {
+        "type": "integer"
+      },
+      "questionText": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "difficulty": {
+        "type": "string"
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      },
+      "correctOptionId": {
+        "type": "integer"
+      },
+      "selectedOptionId": {
+        "type": "integer",
+        "nullable": true
+      },
+      "markedForReview": {
+        "type": "boolean"
+      },
+      "hasImage": {
+        "type": "boolean"
+      },
+      "marks": {
+        "type": "integer"
+      }
+    }
+  },
+  "Pagination": {
+    "type": "object",
+    "properties": {
+      "page": {
+        "type": "integer"
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      },
+      "totalPages": {
+        "type": "integer"
+      }
+    }
+  },
+  "Analytics": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "$ref": "#/Summary"
+      },
+      "difficulty": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Difficulty"
+        }
+      }
+    }
+  },
+  "List": {
+    "type": "object",
+    "properties": {
+      "attempts": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Attempt"
+        }
+      },
+      "pagination": {
+        "$ref": "#/Pagination"
+      }
+    }
+  },
+  "Questions": {
+    "type": "object",
+    "properties": {
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/QuestionStats"
+        }
+      },
+      "pagination": {
+        "$ref": "#/Pagination"
+      }
+    }
+  },
+  "Detail": {
+    "type": "object",
+    "properties": {
+      "attempt": {
+        "$ref": "#/Attempt"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/Question"
+        }
+      }
+    }
+  },
+  "Image": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "expiresIn": {
+        "type": "integer"
+      }
+    }
+  }
+}
