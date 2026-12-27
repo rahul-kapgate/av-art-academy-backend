@@ -1,0 +1,242 @@
+{
+  "get": {
+    "tags": [
+      "Admin Dashboard"
+    ],
+    "summary": "Recent enrollments, payments and student activity",
+    "description": "Five latest first confirmations, settled payments in the current mode, and student registration, exam and video completion events in the last 30 days. Deleted student identities are nullable. No payment credentials or individual answers.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Dashboard activity",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "paymentEnvironment": {
+                      "type": "string",
+                      "enum": [
+                        "test",
+                        "live"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "INR"
+                      ]
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "enrollments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "studentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "studentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "courseTitle": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "manual",
+                              "purchase"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "studentId",
+                          "studentName",
+                          "courseId",
+                          "courseTitle",
+                          "occurredAt",
+                          "source"
+                        ]
+                      }
+                    },
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "studentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "studentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "courseTitle": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "transactionType": {
+                            "type": "string",
+                            "enum": [
+                              "collection",
+                              "refund"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string"
+                          },
+                          "amountPaise": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "studentId",
+                          "studentName",
+                          "courseId",
+                          "courseTitle",
+                          "occurredAt",
+                          "transactionType",
+                          "provider",
+                          "amountPaise"
+                        ]
+                      }
+                    },
+                    "studentActivity": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "studentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "studentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "courseTitle": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "registration",
+                              "mock",
+                              "pyq",
+                              "live",
+                              "video"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "studentId",
+                          "studentName",
+                          "courseId",
+                          "courseTitle",
+                          "occurredAt",
+                          "type"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "paymentEnvironment",
+                    "currency",
+                    "since",
+                    "enrollments",
+                    "payments",
+                    "studentActivity"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "data"
+              ]
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin access required"
+      },
+      "500": {
+        "description": "Unable to load dashboard"
+      }
+    }
+  }
+}

@@ -281,6 +281,15 @@ paths:
   /api/v1/admin/dashboard/overview:
     $ref: "./paths/dashboard/overview.yaml"
 
+  /api/v1/admin/dashboard/analytics:
+    $ref: "./paths/dashboard/analytics.yaml"
+
+  /api/v1/admin/dashboard/activity:
+    $ref: "./paths/dashboard/activity.yaml"
+
+  /api/v1/admin/dashboard/performance:
+    $ref: "./paths/dashboard/performance.yaml"
+
   /api/v1/admin/dashboard/attention:
     $ref: "./paths/dashboard/attention.yaml"
 
