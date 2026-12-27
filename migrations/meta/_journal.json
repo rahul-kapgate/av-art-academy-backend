@@ -127,6 +127,13 @@
       "when": 1798351720365,
       "tag": "0017_student_account_management",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798358247078,
+      "tag": "0018_student_profile_updates",
+      "breakpoints": true
     }
   ]
 }

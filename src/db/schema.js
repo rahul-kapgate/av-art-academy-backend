@@ -13,7 +13,9 @@ export const otpVerifications = pgTable("otp_verifications", {
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'date' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	userId: uuid("user_id"),
+	targetEmail: varchar("target_email", { length: 255 }),
 }, (table) => [
+	index("idx_otp_email_change_user").on(table.userId, table.createdAt).where(sql`purpose = 'email_change'`),
 	index("idx_otp_account_deletion_user").on(table.userId, table.createdAt).where(sql`purpose = 'account_deletion'`),
 	index("idx_otp_forgot_password_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((purpose)::text = 'forgot_password'::text)`),
 	foreignKey({
@@ -27,7 +29,8 @@ export const otpVerifications = pgTable("otp_verifications", {
 			name: "fk_otp_user"
 		}).onDelete("cascade"),
 	check("otp_owner_check", sql`((user_id IS NOT NULL) AND (pending_user_id IS NULL)) OR ((user_id IS NULL) AND (pending_user_id IS NOT NULL))`),
-	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying])::text[])`),
+	check("otp_purpose_check", sql`(purpose)::text = ANY ((ARRAY['registration'::character varying, 'forgot_password'::character varying, 'account_deletion'::character varying, 'email_change'::character varying])::text[])`),
+	check("otp_target_email_check", sql`(purpose = 'email_change') = (target_email IS NOT NULL)`),
 ]).enableRLS();
 
 export const pendingUsers = pgTable("pending_users", {
@@ -97,6 +100,9 @@ export const users = pgTable("users", {
 	email: varchar({ length: 255 }).notNull(),
 	mobile: varchar({ length: 15 }),
 	profilePicture: text("profile_picture"),
+	avatarStorageProvider: varchar("avatar_storage_provider", { length: 40 }),
+	avatarStorageBucket: varchar("avatar_storage_bucket", { length: 255 }),
+	avatarObjectKey: text("avatar_object_key"),
 	googleId: varchar("google_id", { length: 255 }),
 	authProvider: varchar("auth_provider", { length: 20 }).default('email').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -115,6 +121,7 @@ export const users = pgTable("users", {
 		}),
 	index("idx_users_due_deletion").on(table.deletionScheduledAt).where(sql`account_status = 'pending_deletion'`),
 	check("users_account_deletion_check", sql`(account_status IN ('active','suspended') AND deletion_requested_at IS NULL AND deletion_scheduled_at IS NULL) OR (account_status = 'pending_deletion' AND deletion_requested_at IS NOT NULL AND deletion_scheduled_at IS NOT NULL AND deletion_scheduled_at > deletion_requested_at)`),
+	check("users_avatar_check", sql`num_nonnulls(avatar_storage_provider, avatar_storage_bucket, avatar_object_key) IN (0, 3)`),
 	unique("users_email_unique").on(table.email),
 	unique("users_mobile_unique").on(table.mobile),
 	unique("users_google_id_unique").on(table.googleId),

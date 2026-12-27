@@ -43,7 +43,9 @@
                     "profilePicture",
                     "authProvider",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "hasUploadedPicture",
+                    "canChangeEmail"
                   ],
                   "properties": {
                     "id": {
@@ -63,7 +65,8 @@
                     },
                     "profilePicture": {
                       "type": "string",
-                      "nullable": true
+                      "nullable": true,
+                      "description": "Signed URL valid for five minutes for an uploaded picture, or the Google picture URL. Do not store it."
                     },
                     "authProvider": {
                       "type": "string",
@@ -80,6 +83,14 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "hasUploadedPicture": {
+                      "type": "boolean",
+                      "description": "True for an uploaded picture, false for a Google picture or none"
+                    },
+                    "canChangeEmail": {
+                      "type": "boolean",
+                      "description": "False for Google-only accounts, which have no password to confirm"
                     }
                   }
                 }
@@ -107,7 +118,7 @@
       "Student Profile"
     ],
     "operationId": "updateMyProfile",
-    "summary": "Update the authenticated student's name",
+    "summary": "Update the authenticated student's name and/or mobile number",
     "security": [
       {
         "bearerAuth": []
@@ -146,7 +157,9 @@
                     "profilePicture",
                     "authProvider",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "hasUploadedPicture",
+                    "canChangeEmail"
                   ],
                   "properties": {
                     "id": {
@@ -166,7 +179,8 @@
                     },
                     "profilePicture": {
                       "type": "string",
-                      "nullable": true
+                      "nullable": true,
+                      "description": "Signed URL valid for five minutes for an uploaded picture, or the Google picture URL. Do not store it."
                     },
                     "authProvider": {
                       "type": "string",
@@ -183,6 +197,14 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "hasUploadedPicture": {
+                      "type": "boolean",
+                      "description": "True for an uploaded picture, false for a Google picture or none"
+                    },
+                    "canChangeEmail": {
+                      "type": "boolean",
+                      "description": "False for Google-only accounts, which have no password to confirm"
                     }
                   }
                 }
@@ -202,6 +224,12 @@
       },
       "500": {
         "description": "Unable to complete request"
+      },
+      "409": {
+        "description": "Mobile number used by another account"
+      },
+      "429": {
+        "description": "Too many requests"
       }
     },
     "requestBody": {
@@ -211,16 +239,21 @@
           "schema": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "name"
-            ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 2,
                 "maxLength": 100
+              },
+              "mobile": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^\\+[1-9]\\d{7,14}$",
+                "example": "+919876543210",
+                "description": "E.164 format. Use null to remove. Contact information only."
               }
-            }
+            },
+            "minProperties": 1
           }
         }
       }

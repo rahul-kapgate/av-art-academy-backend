@@ -91,6 +91,12 @@ tags:
 paths:
   /api/v1/me/profile:
     $ref: "./paths/profile/me.yaml"
+  /api/v1/me/profile/picture:
+    $ref: "./paths/profile/picture.yaml"
+  /api/v1/me/profile/email/request:
+    $ref: "./paths/profile/email-request.yaml"
+  /api/v1/me/profile/email/verify:
+    $ref: "./paths/profile/email-verify.yaml"
 
   /api/v1/admin/students:
     $ref: "./paths/students/list.yaml"

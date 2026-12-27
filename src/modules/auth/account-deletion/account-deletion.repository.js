@@ -2,6 +2,8 @@ import { and, eq, desc, gte, gt, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../../config/database.js";
 import { users, roles, otpVerifications as otps, userSessions, passwordResetSessions, courses } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
+import { queueCleanup } from "../../resources/resource.repository.js";
+import { avatarLocation } from "../../profile/profile-picture.location.js";
 
 export const PURPOSE = "account_deletion";
 export const ownOtp = (userId) => and(eq(otps.userId, userId), eq(otps.purpose, PURPOSE));
@@ -97,5 +99,10 @@ export async function dueUsers(now, limit) {
 }
 
 export async function deleteUser(tx, userId) {
+  // The storage cleanup job removes the uploaded profile picture after deletion.
+  const [avatar] = await tx.select({
+    storageProvider: users.avatarStorageProvider, storageBucket: users.avatarStorageBucket, objectKey: users.avatarObjectKey,
+  }).from(users).where(eq(users.id, userId));
+  if (avatar) await queueCleanup(tx, avatarLocation(avatar));
   await tx.delete(users).where(eq(users.id, userId));
 }

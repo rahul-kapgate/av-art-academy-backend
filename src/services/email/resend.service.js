@@ -202,3 +202,22 @@ export async function sendAccountDeletionNotice({ email, requestId, deletionSche
   }, { idempotencyKey: `account-deletion-scheduled/${requestId}` });
   if (error) throw new Error("Failed to send account deletion confirmation");
 }
+
+export async function sendEmailChangeOtpEmail({ email, otp, requestId }) {
+  const { error } = await resend.emails.send({
+    from: env.resendFromEmail, to: [email],
+    subject: "Verify your new AV Art Academy email",
+    text: `Your email change code is ${otp}. It expires in ${env.otpExpiryMinutes} minutes. Do not share it. If you did not request this change, ignore this email.`,
+  }, { idempotencyKey: `email-change-otp/${requestId}` });
+  if (error) throw new Error("Failed to send email change OTP");
+}
+
+export async function sendEmailChangedNotice({ email, newEmail, requestId }) {
+  const [local, domain] = newEmail.split("@");
+  const { error } = await resend.emails.send({
+    from: env.resendFromEmail, to: [email],
+    subject: "Your AV Art Academy email was changed",
+    text: `The sign-in email for your AV Art Academy account was changed to ${local[0]}***@${domain}. All devices were signed out. If you did not make this change, contact the academy immediately.`,
+  }, { idempotencyKey: `email-changed/${requestId}` });
+  if (error) throw new Error("Failed to send email change notice");
+}

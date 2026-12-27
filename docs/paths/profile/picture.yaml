@@ -1,0 +1,269 @@
+{
+  "put": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "uploadMyProfilePicture",
+    "summary": "Upload or replace the profile picture",
+    "description": "Send the raw file as the body, not multipart. JPG, PNG or WebP, up to 5 MB, at least 128 × 128 px. Saved as a private 512 × 512 WebP without metadata.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "image/jpeg": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "image/png": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "image/webp": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Student profile",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "mobile",
+                    "profilePicture",
+                    "authProvider",
+                    "createdAt",
+                    "updatedAt",
+                    "hasUploadedPicture",
+                    "canChangeEmail"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "mobile": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profilePicture": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Signed URL valid for five minutes for an uploaded picture, or the Google picture URL. Do not store it."
+                    },
+                    "authProvider": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "google",
+                        "both"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "hasUploadedPicture": {
+                      "type": "boolean",
+                      "description": "True for an uploaded picture, false for a Google picture or none"
+                    },
+                    "canChangeEmail": {
+                      "type": "boolean",
+                      "description": "False for Google-only accounts, which have no password to confirm"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "429": {
+        "description": "Too many requests"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      },
+      "413": {
+        "description": "File is larger than 5 MB"
+      },
+      "415": {
+        "description": "Unsupported image type"
+      },
+      "503": {
+        "description": "Image storage unavailable"
+      }
+    }
+  },
+  "delete": {
+    "tags": [
+      "Student Profile"
+    ],
+    "operationId": "removeMyProfilePicture",
+    "summary": "Remove the profile picture",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Student profile",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "example": "private, no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "mobile",
+                    "profilePicture",
+                    "authProvider",
+                    "createdAt",
+                    "updatedAt",
+                    "hasUploadedPicture",
+                    "canChangeEmail"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "mobile": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profilePicture": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Signed URL valid for five minutes for an uploaded picture, or the Google picture URL. Do not store it."
+                    },
+                    "authProvider": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "google",
+                        "both"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "hasUploadedPicture": {
+                      "type": "boolean",
+                      "description": "True for an uploaded picture, false for a Google picture or none"
+                    },
+                    "canChangeEmail": {
+                      "type": "boolean",
+                      "description": "False for Google-only accounts, which have no password to confirm"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required or invalid session"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "429": {
+        "description": "Too many requests"
+      },
+      "500": {
+        "description": "Unable to complete request"
+      }
+    }
+  }
+}
