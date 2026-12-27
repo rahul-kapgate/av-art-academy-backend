@@ -5,6 +5,13 @@
   "license": "ISC",
   "author": "rahu-kapgate",
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^10.9.0 || >=11.21.3",
+      "onFail": "error"
+    }
+  },
   "main": "index.js",
   "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
