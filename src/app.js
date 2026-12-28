@@ -25,6 +25,7 @@ import { studentVideoRoutes } from "./modules/video/student/student-video.routes
 import { pyqAttemptRoutes } from "./modules/pyq/attempts/attempt.routes.js";
 import { mockAttemptRoutes } from "./modules/mock-test/attempts/attempt.routes.js";
 import { studentLiveRoutes } from "./modules/live-test/student/student-live.routes.js";
+import { publicBlogRoutes } from "./modules/blog/blog.routes.js";
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -144,6 +145,7 @@ app.get("/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
+app.use("/api/v1/blogs", publicBlogRoutes);
 app.use("/api/v1/me/profile",profileRoutes);
 app.use("/api/v1/me/security",securityRoutes);
 app.use("/api/v1/me/payments",studentPaymentRoutes);

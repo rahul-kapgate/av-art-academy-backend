@@ -100,7 +100,35 @@ tags:
   - name: Student Management
     description: Admin-only student directory and profile overview
 
+  - name: Admin Blogs
+    description: Editorial management and course recommendations
+
+  - name: Public Blogs
+    description: Published articles and categories
+
 paths:
+  /api/v1/admin/blogs:
+    $ref: "./paths/blog/admin-list.yaml"
+  /api/v1/admin/blogs/categories:
+    $ref: "./paths/blog/admin-categories.yaml"
+  /api/v1/admin/blogs/categories/{id}:
+    $ref: "./paths/blog/admin-category.yaml"
+  /api/v1/admin/blogs/{id}:
+    $ref: "./paths/blog/admin-detail.yaml"
+  /api/v1/admin/blogs/{id}/publish:
+    $ref: "./paths/blog/admin-publish.yaml"
+  /api/v1/admin/blogs/{id}/archive:
+    $ref: "./paths/blog/admin-archive.yaml"
+  /api/v1/admin/blogs/{id}/courses:
+    $ref: "./paths/blog/admin-courses.yaml"
+  /api/v1/admin/blogs/{id}/cover:
+    $ref: "./paths/blog/admin-cover.yaml"
+  /api/v1/blogs:
+    $ref: "./paths/blog/public-list.yaml"
+  /api/v1/blogs/categories:
+    $ref: "./paths/blog/public-categories.yaml"
+  /api/v1/blogs/{slug}:
+    $ref: "./paths/blog/public-detail.yaml"
   /api/v1/me/profile:
     $ref: "./paths/profile/me.yaml"
   /api/v1/me/profile/picture:
