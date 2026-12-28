@@ -266,3 +266,25 @@ Only YouTube is implemented initially; adding another provider requires adapter,
 validation and admin UI changes, but the basic lecture schema remains reusable.
 Unlisted videos are not access-controlled: anyone with the link can view them.
 Student enrollment checks, playback APIs and watch progress are future work.
+
+## Emails
+
+All emails go through `src/services/email/email.client.js` (Resend, with a timeout,
+retries and error logging). Payment, refund, course access and deletion-cancelled
+emails are sent in the background after the database commit, so a failed email never
+blocks the action. Every template uses `templates/layout.js`. Test with
+`node --test scripts/test-emails.mjs`; no real email is sent.
+
+Optional environment variables:
+
+```env
+SITE_URL=https://www.avartacademy.in
+REGISTRATION_OTP_MAX_PER_HOUR=5
+TRUST_PROXY_HOPS=2
+```
+
+`TRUST_PROXY_HOPS` is the number of proxies that add to `X-Forwarded-For`:
+Vercel, then the server's own proxy. The server's proxy must append the header
+(Nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
+To check it, submit a wrong login on the website from two different networks:
+both responses should start with `RateLimit-Remaining: 9`.

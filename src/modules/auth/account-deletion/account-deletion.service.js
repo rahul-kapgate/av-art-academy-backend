@@ -3,7 +3,10 @@ import { env } from "../../../config/env.js";
 import logger from "../../../config/logger.js";
 import AppError from "../../../utils/AppError.js";
 import { generateOtp, hashOtp, verifyOtp } from "../../../utils/otp.js";
-import { sendAccountDeletionOtpEmail, sendAccountDeletionNotice } from "../../../services/email/resend.service.js";
+import {
+  sendAccountDeletionCancelledEmail, sendAccountDeletionNotice, sendAccountDeletionOtpEmail,
+} from "../../../services/email/resend.service.js";
+import { runInBackground } from "../../../services/email/email.client.js";
 import * as repo from "./account-deletion.repository.js";
 import { readRecoveryToken, matchesRecovery } from "./account-deletion.recovery.js";
 
@@ -20,7 +23,7 @@ async function requireActiveUser(tx, userId, sessionId, now) {
 
 export async function requestDeletion({ userId, sessionId }) {
   const otp = generateOtp();
-  const { email, ...request } = await db.transaction(async (tx) => {
+  const { email, name, ...request } = await db.transaction(async (tx) => {
     const now = new Date();
     const user = await requireActiveUser(tx, userId, sessionId, now);
     const recent = await repo.recentOtps(tx, userId, new Date(now.getTime() - 3600000));
@@ -32,10 +35,10 @@ export async function requestDeletion({ userId, sessionId }) {
     const row = await repo.createOtp(tx, userId,
       hashOtp({ otp, ownerId: userId, purpose: repo.PURPOSE }),
       new Date(now.getTime() + env.otpExpiryMinutes * 60000), now);
-    return { ...row, email: user.email };
+    return { ...row, email: user.email, name: user.name };
   });
   try {
-    await sendAccountDeletionOtpEmail({ email, otp, requestId: request.requestId });
+    await sendAccountDeletionOtpEmail({ email, name, otp, requestId: request.requestId });
   } catch {
     await repo.expireOtp(request.requestId);
     throw new AppError("Unable to send deletion OTP. Please try again later.", 503);
@@ -58,12 +61,12 @@ export async function verifyDeletion({ userId, sessionId, requestId, otp }) {
     }
     const deletionScheduledAt = new Date(now.getTime() + env.accountDeletionRecoveryDays * 86400000);
     await repo.scheduleDeletion(tx, userId, requestId, now, deletionScheduledAt);
-    return { email: user.email, deletionRequestedAt: now, deletionScheduledAt };
+    return { email: user.email, name: user.name, deletionRequestedAt: now, deletionScheduledAt };
   });
   if (result.invalid) throw new AppError("Invalid deletion OTP.", 400);
-  const { email, ...schedule } = result;
+  const { email, name, ...schedule } = result;
   try {
-    await sendAccountDeletionNotice({ email, requestId, ...schedule });
+    await sendAccountDeletionNotice({ email, name, requestId, ...schedule });
   } catch {
     logger.warn("Account deletion scheduled; confirmation email could not be sent");
   }
@@ -72,14 +75,19 @@ export async function verifyDeletion({ userId, sessionId, requestId, otp }) {
 
 export async function cancelDeletion(recoveryToken) {
   const payload = readRecoveryToken(recoveryToken);
-  await db.transaction(async (tx) => {
+  const { email, name } = await db.transaction(async (tx) => {
     const user = await repo.lockUser(tx, payload.sub);
     const now = new Date();
     if (!matchesRecovery(user, payload, now)) {
       throw new AppError("Recovery is no longer available. Sign in again to request a new token.", 409);
     }
     await repo.reactivateUser(tx, user.id, now);
+    return user;
   });
+  // The request time makes the id unique, so a later cancellation is emailed too.
+  runInBackground(() => sendAccountDeletionCancelledEmail({
+    email, name, id: `${payload.sub}/${payload.requestedAt}`,
+  }));
 }
 
 export async function processDueAccountDeletions(limit = 100) {

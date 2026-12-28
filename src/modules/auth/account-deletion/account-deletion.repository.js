@@ -10,7 +10,7 @@ export const ownOtp = (userId) => and(eq(otps.userId, userId), eq(otps.purpose, 
 
 export async function lockUser(tx, userId) {
   const [user] = await tx.select({
-    ...fields(users, "id", "email", "password_changed_at", "account_status",
+    ...fields(users, "id", "name", "email", "password_changed_at", "account_status",
       "deletion_requested_at", "deletion_scheduled_at"),
     role: roles.slug,
   }).from(users).innerJoin(roles, eq(users.roleId, roles.id))

@@ -1,223 +1,76 @@
-import { Resend } from "resend";
-
 import { env } from "../../config/env.js";
-import logger from "../../config/logger.js";
 
-import { registrationOtpTemplate } from "./templates/registrationOtp.js";
+import { sendEmail } from "./email.client.js";
+import {
+  accountDeletionCancelledTemplate, accountDeletionOtpTemplate, accountDeletionScheduledTemplate,
+} from "./templates/accountDeletion.js";
+import { courseAccessTemplate, paymentConfirmedTemplate, refundProcessedTemplate } from "./templates/courseAccess.js";
+import { emailChangeOtpTemplate, emailChangedTemplate } from "./templates/emailChange.js";
 import { forgotPasswordOtpTemplate } from "./templates/forgotPasswordOtp.js";
 import { passwordChangedTemplate } from "./templates/passwordChanged.js";
+import { registrationOtpTemplate } from "./templates/registrationOtp.js";
 
-const resend = new Resend(env.resendApiKey);
+const expiryMinutes = env.otpExpiryMinutes;
 
-export const sendRegistrationOtpEmail = async ({
-  email,
-  name,
-  otp,
-  verificationId,
-}) => {
-  const { subject, text, html } = registrationOtpTemplate({
-    name,
-    otp,
-    expiryMinutes: env.otpExpiryMinutes,
-  });
+export const sendRegistrationOtpEmail = ({ email, name, otp, verificationId }) => sendEmail({
+  type: "registration-otp", id: verificationId, to: email,
+  template: registrationOtpTemplate({ name, otp, expiryMinutes }),
+});
 
-  const { data, error } = await resend.emails.send(
-    {
-      from: env.resendFromEmail,
+// Emails sent in the background can afford more retries.
+const BACKGROUND_ATTEMPTS = 4;
 
-      to: [email],
+export const sendForgotPasswordOtpEmail = ({ email, name, otp, otpId }) => sendEmail({
+  type: "forgot-password-otp", id: otpId, to: email, attempts: BACKGROUND_ATTEMPTS,
+  template: forgotPasswordOtpTemplate({ name, otp, expiryMinutes }),
+});
 
-      subject,
+export const sendPasswordChangedEmail = ({ email, name, resetSessionId }) => sendEmail({
+  type: "password-changed", id: resetSessionId, to: email,
+  template: passwordChangedTemplate({ name }),
+});
 
-      text,
+export const sendAccountDeletionOtpEmail = ({ email, name, otp, requestId }) => sendEmail({
+  type: "account-deletion-otp", id: requestId, to: email,
+  template: accountDeletionOtpTemplate({ name, otp, expiryMinutes }),
+});
 
-      html,
-    },
-    {
-      idempotencyKey: `registration-otp/${verificationId}`,
-    },
-  );
+export const sendAccountDeletionNotice = ({ email, name, requestId, deletionScheduledAt }) => sendEmail({
+  type: "account-deletion-scheduled", id: requestId, to: email,
+  template: accountDeletionScheduledTemplate({ name, deletionScheduledAt }),
+});
 
-  if (error) {
-    logger.error(
-      {
-        resendError: error,
-        verificationId,
-      },
-      "Resend failed to send registration OTP",
-    );
+export const sendEmailChangeOtpEmail = ({ email, name, otp, requestId }) => sendEmail({
+  type: "email-change-otp", id: requestId, to: email,
+  template: emailChangeOtpTemplate({ name, otp, expiryMinutes }),
+});
 
-    const emailError = new Error("Resend failed to send registration OTP");
+export const sendEmailChangedNotice = ({ email, name, newEmail, requestId }) => sendEmail({
+  type: "email-changed", id: requestId, to: email,
+  template: emailChangedTemplate({ name, newEmail }),
+});
 
-    emailError.cause = error;
+export const sendAccountDeletionCancelledEmail = ({ email, name, id }) => sendEmail({
+  type: "account-deletion-cancelled", id, to: email, attempts: BACKGROUND_ATTEMPTS,
+  template: accountDeletionCancelledTemplate({ name }),
+});
 
-    throw emailError;
-  }
+export const sendCourseAccessEmail = ({ student, course, enrollment }) => sendEmail({
+  type: "course-access", id: enrollment.id, to: student.email, attempts: BACKGROUND_ATTEMPTS,
+  template: courseAccessTemplate({
+    name: student.name, courseTitle: course.title, courseSlug: course.slug, expiresAt: enrollment.expiresAt,
+  }),
+});
 
-  logger.info(
-    {
-      emailId: data?.id,
-      verificationId,
-    },
-    "Registration OTP email sent",
-  );
+export const sendPaymentConfirmedEmail = ({ student, course, order, accessActive }) => sendEmail({
+  type: "payment-confirmed", id: order.id, to: student.email, attempts: BACKGROUND_ATTEMPTS,
+  template: paymentConfirmedTemplate({
+    name: student.name, courseTitle: course.title, courseSlug: course.slug,
+    amountPaise: order.finalAmountPaise, orderId: order.id, accessActive,
+  }),
+});
 
-  return data;
-};
-
-export const sendForgotPasswordOtpEmail =
-  async ({
-    email,
-    name,
-    otp,
-    otpId,
-  }) => {
-    const {
-      subject,
-      text,
-      html,
-    } =
-      forgotPasswordOtpTemplate({
-        name,
-        otp,
-
-        expiryMinutes:
-          env.otpExpiryMinutes,
-      });
-
-
-    const {
-      data,
-      error,
-    } =
-      await resend.emails.send(
-        {
-          from:
-            env.resendFromEmail,
-
-          to: [
-            email,
-          ],
-
-          subject,
-          text,
-          html,
-        },
-
-        {
-          idempotencyKey:
-            `forgot-password-otp/${otpId}`,
-        }
-      );
-
-
-    if (error) {
-      const emailError =
-        new Error(
-          "Failed to send password reset OTP"
-        );
-
-      emailError.cause =
-        error;
-
-      throw emailError;
-    }
-
-
-    return data;
-  };
-
-
-export const sendPasswordChangedEmail =
-  async ({
-    email,
-    name,
-    resetSessionId,
-  }) => {
-    const {
-      subject,
-      text,
-      html,
-    } =
-      passwordChangedTemplate({
-        name,
-      });
-
-
-    const {
-      data,
-      error,
-    } =
-      await resend.emails.send(
-        {
-          from:
-            env.resendFromEmail,
-
-          to: [
-            email,
-          ],
-
-          subject,
-          text,
-          html,
-        },
-
-        {
-          idempotencyKey:
-            `password-changed/${resetSessionId}`,
-        }
-      );
-
-
-    if (error) {
-      const emailError =
-        new Error(
-          "Failed to send password changed email"
-        );
-
-      emailError.cause =
-        error;
-
-      throw emailError;
-    }
-
-
-    return data;
-  };
-
-export async function sendAccountDeletionOtpEmail({ email, otp, requestId }) {
-  const { error } = await resend.emails.send({
-    from: env.resendFromEmail, to: [email],
-    subject: "Confirm your AV Art Academy account deletion",
-    text: `Your account deletion OTP is ${otp}. It expires in ${env.otpExpiryMinutes} minutes. Do not share it. If you did not request deletion, ignore this email.`,
-  }, { idempotencyKey: `account-deletion-otp/${requestId}` });
-  if (error) throw new Error("Failed to send account deletion OTP");
-}
-
-export async function sendAccountDeletionNotice({ email, requestId, deletionScheduledAt }) {
-  const { error } = await resend.emails.send({
-    from: env.resendFromEmail, to: [email],
-    subject: "AV Art Academy account deletion scheduled",
-    text: `Your account is scheduled for permanent deletion after ${deletionScheduledAt.toISOString()}. Sign in before this deadline and cancel deletion if you wish to keep your account.`,
-  }, { idempotencyKey: `account-deletion-scheduled/${requestId}` });
-  if (error) throw new Error("Failed to send account deletion confirmation");
-}
-
-export async function sendEmailChangeOtpEmail({ email, otp, requestId }) {
-  const { error } = await resend.emails.send({
-    from: env.resendFromEmail, to: [email],
-    subject: "Verify your new AV Art Academy email",
-    text: `Your email change code is ${otp}. It expires in ${env.otpExpiryMinutes} minutes. Do not share it. If you did not request this change, ignore this email.`,
-  }, { idempotencyKey: `email-change-otp/${requestId}` });
-  if (error) throw new Error("Failed to send email change OTP");
-}
-
-export async function sendEmailChangedNotice({ email, newEmail, requestId }) {
-  const [local, domain] = newEmail.split("@");
-  const { error } = await resend.emails.send({
-    from: env.resendFromEmail, to: [email],
-    subject: "Your AV Art Academy email was changed",
-    text: `The sign-in email for your AV Art Academy account was changed to ${local[0]}***@${domain}. All devices were signed out. If you did not make this change, contact the academy immediately.`,
-  }, { idempotencyKey: `email-changed/${requestId}` });
-  if (error) throw new Error("Failed to send email change notice");
-}
+export const sendRefundProcessedEmail = ({ student, course, order, refundId, amountPaise }) => sendEmail({
+  type: "refund-processed", id: refundId, to: student.email, attempts: BACKGROUND_ATTEMPTS,
+  template: refundProcessedTemplate({ name: student.name, courseTitle: course.title, amountPaise, orderId: order.id }),
+});

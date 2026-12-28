@@ -34,6 +34,8 @@ import {
   sendPasswordChangedEmail,
 } from "../../../services/email/resend.service.js";
 
+import { runInBackground } from "../../../services/email/email.client.js";
+
 
 import {
   lockEmail,
@@ -316,54 +318,19 @@ export const requestPasswordReset =
 
 
     /*
-     * External API calls should not keep
-     * DB transactions open.
+     * Do not wait for the email. Waiting only when the account exists
+     * would make those responses slower and reveal who is registered.
      */
     if (emailPayload) {
-      try {
-        await sendForgotPasswordOtpEmail(
-          emailPayload
-        );
-      } catch (error) {
-        logger.error(
-          {
-            err:
-              error,
-
-            otpId:
-              emailPayload.otpId,
-          },
-
-          "Forgot password OTP email failed"
-        );
-
-
-        /*
-         * Email failed.
-         *
-         * Delete OTP because user never
-         * received it.
-         */
+      runInBackground(async () => {
         try {
-          await deleteForgotPasswordOtpById(
-            emailPayload.otpId
-          );
-        } catch (
-          cleanupError
-        ) {
-          logger.error(
-            {
-              err:
-                cleanupError,
-
-              otpId:
-                emailPayload.otpId,
-            },
-
-            "Failed to cleanup forgot password OTP"
-          );
+          await sendForgotPasswordOtpEmail(emailPayload);
+        } catch {
+          // Already logged. The user never received this code, so remove it
+          // to let them request another one without waiting.
+          await deleteForgotPasswordOtpById(emailPayload.otpId);
         }
-      }
+      });
     }
 
 

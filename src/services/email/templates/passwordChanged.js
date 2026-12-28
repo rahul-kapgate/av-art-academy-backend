@@ -1,84 +1,12 @@
-const escapeHtml = (
-  value = ""
-) => {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-};
+import { renderEmail } from "./layout.js";
 
-
-export const passwordChangedTemplate = ({
+export const passwordChangedTemplate = ({ name }) => renderEmail({
+  subject: "Your AV Art Academy password was changed",
+  preview: "If this wasn't you, reset your password now.",
+  tone: "warning",
+  label: "Security alert",
+  title: "Your password was changed",
   name,
-}) => {
-  const safeName =
-    escapeHtml(name);
-
-  return {
-    subject:
-      "Your AV Art Academy password was changed",
-
-    text: `
-Hi ${name},
-
-Your AV Art Academy password was successfully changed.
-
-If you made this change, no further action is required.
-
-If you did not make this change, please contact support immediately.
-
-AV Art Academy
-    `.trim(),
-
-    html: `
-<div
-  style="
-    font-family:Arial,Helvetica,sans-serif;
-    max-width:520px;
-    margin:auto;
-    background:#0b1129;
-    color:#ffffff;
-    padding:36px;
-    border-radius:16px;
-  "
->
-
-  <h2>
-    Password changed
-  </h2>
-
-  <p
-    style="
-      color:#a9b3cf;
-      line-height:1.7;
-    "
-  >
-    Hi ${safeName},
-  </p>
-
-  <p
-    style="
-      color:#a9b3cf;
-      line-height:1.7;
-    "
-  >
-    Your AV Art Academy password
-    was successfully changed.
-  </p>
-
-  <p
-    style="
-      color:#a9b3cf;
-      line-height:1.7;
-    "
-  >
-    If you did not make this change,
-    please contact support immediately.
-  </p>
-
-</div>
-    `.trim(),
-  };
-};
+  lines: ["The password for your AV Art Academy account was just changed. If this was you, there is nothing more to do."],
+  notice: { title: "Wasn't you?", text: "Reset your password using Forgot password on the sign-in screen, then contact us immediately." },
+});
