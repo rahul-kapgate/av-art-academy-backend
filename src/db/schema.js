@@ -1012,3 +1012,61 @@ export const studentAccountActions = pgTable("student_account_actions", {
   check("student_account_actions_reason_check", sql`length(btrim(reason)) > 0`),
   check("student_account_actions_count_check", sql`revoked_sessions >= 0`),
 ]).enableRLS();
+
+// Public editorial content lives separately from enrolled course material.
+export const blogCategories = pgTable("blog_categories", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  name: varchar({ length: 100 }).notNull(),
+  slug: varchar({ length: 120 }).notNull(),
+  description: varchar({ length: 500 }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, t => [
+  unique("blog_categories_slug_unique").on(t.slug),
+  check("blog_categories_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+  check("blog_categories_name_check", sql`length(btrim(name)) > 0`),
+]).enableRLS();
+
+export const blogs = pgTable("blogs", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  categoryId: uuid("category_id").notNull().references(() => blogCategories.id, { onDelete: "restrict" }),
+  title: varchar({ length: 180 }).notNull(),
+  slug: varchar({ length: 200 }).notNull(),
+  excerpt: varchar({ length: 500 }).default("").notNull(),
+  contentMarkdown: text("content_markdown").default("").notNull(),
+  authorName: varchar("author_name", { length: 100 }).default("AV Art Academy").notNull(),
+  coverUrl: text("cover_url"),
+  coverFileId: text("cover_file_id"),
+  coverPath: text("cover_path"),
+  coverAlt: varchar("cover_alt", { length: 180 }).default("").notNull(),
+  seoTitle: varchar("seo_title", { length: 70 }),
+  seoDescription: varchar("seo_description", { length: 160 }),
+  status: varchar({ length: 20 }).default("draft").notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, t => [
+  unique("blogs_slug_unique").on(t.slug),
+  index("idx_blogs_category").on(t.categoryId),
+  index("idx_blogs_created_by").on(t.createdBy),
+  index("idx_blogs_public").on(t.publishedAt.desc(), t.id).where(sql`status = 'published'`),
+  index("idx_blogs_status_created").on(t.status, t.createdAt.desc()),
+  check("blogs_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+  check("blogs_status_check", sql`status IN ('draft','published','archived')`),
+  check("blogs_content_check", sql`length(content_markdown) <= 30000 AND length(btrim(title)) > 0 AND length(btrim(author_name)) > 0`),
+  check("blogs_cover_check", sql`num_nonnulls(cover_url,cover_file_id,cover_path) IN (0,3)`),
+  check("blogs_publish_check", sql`status <> 'published' OR (published_at IS NOT NULL AND cover_url IS NOT NULL AND length(btrim(cover_alt)) > 0 AND length(btrim(excerpt)) > 0 AND length(btrim(content_markdown)) > 0)`),
+]).enableRLS();
+
+export const blogCourseAssignments = pgTable("blog_course_assignments", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  blogId: uuid("blog_id").notNull().references(() => blogs.id, { onDelete: "cascade" }),
+  courseId: uuid("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+  displayOrder: integer("display_order").notNull(),
+}, t => [
+  unique("blog_course_assignments_pair_unique").on(t.blogId, t.courseId),
+  unique("blog_course_assignments_order_unique").on(t.blogId, t.displayOrder),
+  index("idx_blog_course_assignments_course").on(t.courseId),
+  check("blog_course_assignments_order_check", sql`display_order > 0`),
+]).enableRLS();

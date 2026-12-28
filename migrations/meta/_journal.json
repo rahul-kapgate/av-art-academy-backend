@@ -134,6 +134,13 @@
       "when": 1798358247078,
       "tag": "0018_student_profile_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798438957530,
+      "tag": "0019_blog_management",
+      "breakpoints": true
     }
   ]
 }
