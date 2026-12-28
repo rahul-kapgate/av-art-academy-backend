@@ -36,7 +36,7 @@ export async function findById(client,id,lock=false){
   return (await(lock?query.for("update"):query))[0];
 }
 export async function lockStudent(client,id){
-  const [row]=await client.select({id:users.id,accountStatus:users.accountStatus,role:roles.slug}).from(users).innerJoin(roles,eq(roles.id,users.roleId)).where(eq(users.id,id)).for("update",{of:users});
+  const [row]=await client.select({id:users.id,name:users.name,email:users.email,accountStatus:users.accountStatus,role:roles.slug}).from(users).innerJoin(roles,eq(roles.id,users.roleId)).where(eq(users.id,id)).for("update",{of:users});
   return row;
 }
 export async function lockCourse(client,id){return (await client.select().from(courses).where(eq(courses.id,id)).for("update"))[0];}

@@ -34,6 +34,13 @@ export const env = {
 
   port: Number(process.env.PORT) || 5000,
 
+  // Proxies in front of this server that append to X-Forwarded-For.
+  // Website requests: Vercel -> server proxy = 2.
+  trustProxyHops: getPositiveInteger("TRUST_PROXY_HOPS", 2),
+
+  // Public website, used for links inside emails.
+  siteUrl: (process.env.SITE_URL || "https://www.avartacademy.in").replace(/\/+$/, ""),
+
   databaseUrl: process.env.DATABASE_URL,
 
   jwtSecret: process.env.JWT_SECRET,
@@ -59,6 +66,8 @@ export const env = {
     "OTP_RESEND_COOLDOWN_SECONDS",
     60,
   ),
+
+  registrationOtpMaxPerHour: getPositiveInteger("REGISTRATION_OTP_MAX_PER_HOUR", 5),
 
   passwordResetTokenExpiryMinutes: Number(
     process.env.PASSWORD_RESET_TOKEN_EXPIRY_MINUTES || 15,

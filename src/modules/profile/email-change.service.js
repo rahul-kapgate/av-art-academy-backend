@@ -69,7 +69,7 @@ export function createEmailChangeService(database, {
         return row;
       });
       try {
-        await sendOtp({ email: newEmail, otp, requestId: request.requestId });
+        await sendOtp({ email: newEmail, name: student.name, otp, requestId: request.requestId });
       } catch {
         // The student never received this code, so it must not count as a request.
         await database.delete(otps).where(and(eq(otps.otpId, request.requestId), isNull(otps.verifiedAt)));
@@ -112,7 +112,7 @@ export function createEmailChangeService(database, {
               isNull(passwordResetSessions.revokedAt), isNull(passwordResetSessions.consumedAt)));
           await tx.update(otps).set({ expiresAt: now })
             .where(and(eq(otps.userId, userId), isNull(otps.verifiedAt), gt(otps.expiresAt, now)));
-          return { oldEmail: student.email, newEmail: row.targetEmail };
+          return { name: student.name, oldEmail: student.email, newEmail: row.targetEmail };
         });
       } catch (error) {
         const cause = error.cause ?? error;
@@ -121,7 +121,7 @@ export function createEmailChangeService(database, {
       }
       if (result.invalid) throw invalidCode();
       try {
-        await sendNotice({ email: result.oldEmail, newEmail: result.newEmail, requestId });
+        await sendNotice({ email: result.oldEmail, name: result.name, newEmail: result.newEmail, requestId });
       } catch {
         logger.warn("Email changed; notice to the previous address could not be sent");
       }

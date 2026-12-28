@@ -28,6 +28,9 @@ import { studentLiveRoutes } from "./modules/live-test/student/student-live.rout
 import { publicBlogRoutes } from "./modules/blog/blog.routes.js";
 const app = express();
 
+// Rate limits need the visitor's IP, not the proxy's shared IP.
+app.set("trust proxy", env.trustProxyHops);
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 

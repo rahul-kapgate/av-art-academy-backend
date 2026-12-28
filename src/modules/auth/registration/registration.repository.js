@@ -1,5 +1,5 @@
 import { db } from "../../../config/database.js";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { otpVerifications as otps, pendingUsers, roles, users } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
@@ -58,8 +58,15 @@ export const findLatestRegistrationOtp = async (pendingUserId, client) => {
   return otp ?? null;
 };
 
-export const deletePendingRegistrationOtps = async (pendingUserId, client) => {
-  await client.delete(otps).where(activeRegistration(pendingUserId));
+// Newest first. Rows are kept after they expire so the hourly limit can count them.
+export const recentRegistrationOtps = async (pendingUserId, since, limit, client) =>
+  client.select(fields(otps, "created_at")).from(otps)
+    .where(and(activeRegistration(pendingUserId), gte(otps.createdAt, since)))
+    .orderBy(desc(otps.createdAt)).limit(limit);
+
+export const expirePendingRegistrationOtps = async (pendingUserId, client) => {
+  await client.update(otps).set({ expiresAt: sql`NOW()` })
+    .where(and(activeRegistration(pendingUserId), gt(otps.expiresAt, sql`NOW()`)));
 };
 
 export const createRegistrationOtp = async ({ pendingUserId, otpHash, expiresAt }, client) => {

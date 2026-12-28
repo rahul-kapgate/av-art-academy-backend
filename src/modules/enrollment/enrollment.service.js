@@ -4,6 +4,8 @@ import AppError from "../../utils/AppError.js";
 import {quoteEnrollment,accessWindow,enrollmentAccessStatus,summarizePayments,validateInstallmentPlan,summarizeInstallment} from "./enrollment.pricing.js";
 import * as repo from "./enrollment.repository.js";
 import {eligibleCoupon,redeemConfirmed} from "../coupons/coupon.service.js";
+import {runInBackground} from "../../services/email/email.client.js";
+import {sendCourseAccessEmail} from "../../services/email/resend.service.js";
 
 const missing=message=>new AppError(message,404),conflict=message=>new AppError(message,409);
 const money=value=>typeof value==="bigint"?value.toString():value;
@@ -53,6 +55,8 @@ async function requireCourse(client,id,publicOnly=false){
   if(!course||course.status!=="published"||(publicOnly&&course.visibility!=="public"))throw missing("Published course not found.");
   return course;
 }
+// Call only after the transaction has committed.
+const emailCourseAccess=access=>runInBackground(()=>sendCourseAccessEmail(access));
 function environment(){return env.nodeEnv==="production"?"live":"test";}
 async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,plan=[],coupon=null}){
   const now=new Date();
@@ -66,9 +70,9 @@ async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,pl
   return row;
 }
 export async function freeEnroll(userId,courseId){
-  return db.transaction(async tx=>{
+  const {access,...result}=await db.transaction(async tx=>{
     // All enrollment writers take student -> course -> enrollment locks.
-    await requireStudent(tx,userId);
+    const student=await requireStudent(tx,userId);
     const course=await requireCourse(tx,courseId,true);
     const existing=await repo.findByPair(tx,userId,courseId,true);
     if(existing){
@@ -77,12 +81,14 @@ export async function freeEnroll(userId,courseId){
     }
     const quote=quoteEnrollment({course,source:"free"});
     const row=await createConfirmed(tx,{userId,course,quote,activateAccess:true});
-    return {created:true,enrollment:await detail(tx,row.id,userId)};
+    return {created:true,enrollment:await detail(tx,row.id,userId),access:{student,course,enrollment:row}};
   });
+  if(access)emailCourseAccess(access);
+  return result;
 }
 export async function manualEnroll(input,adminId){
-  return db.transaction(async tx=>{
-    await requireStudent(tx,input.userId);
+  const {access,enrollment}=await db.transaction(async tx=>{
+    const student=await requireStudent(tx,input.userId);
     const course=await requireCourse(tx,input.courseId);
     if(await repo.findByPair(tx,input.userId,input.courseId,true))throw conflict("Student already has an enrollment for this course.");
     if(input.allowCouponStack&&!input.couponCode)throw new AppError("Coupon code is required for stack approval.",400);
@@ -90,20 +96,23 @@ export async function manualEnroll(input,adminId){
     const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason,coupon,allowCouponStack:input.allowCouponStack,collectionMode:input.installments?"installments":"full",now:new Date()});
     const plan=input.installments?validateInstallmentPlan(quote.finalAmountPaise,input.installments):[];
     const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId,plan,coupon});
-    return detail(tx,row.id);
+    return {enrollment:await detail(tx,row.id),access:row.status==="active"?{student,course,enrollment:row}:null};
   });
+  if(access)emailCourseAccess(access);
+  return enrollment;
 }
 async function lockForChange(tx,id,{requirePublished=true,activeStudent=true}={}){
   const before=await repo.findById(tx,id);
   if(!before)throw missing("Enrollment not found.");
+  let student=null;
   if(before.userId){
-    if(activeStudent)await requireStudent(tx,before.userId);
+    if(activeStudent)student=await requireStudent(tx,before.userId);
     else await repo.lockStudent(tx,before.userId);
   }else if(activeStudent)throw conflict("Student account has been deleted.");
   const course=requirePublished?await requireCourse(tx,before.courseId):await repo.lockCourse(tx,before.courseId);
   const row=await repo.findById(tx,id,true);
   if(!row||row.userId!==before.userId||row.courseId!==before.courseId)throw conflict("Enrollment changed. Retry.");
-  return {row,course};
+  return {row,course,student};
 }
 // Pending online purchases activate only by verified payment reconciliation.
 async function requireManualOrFree(tx,row){
@@ -112,13 +121,15 @@ async function requireManualOrFree(tx,row){
   if(!orders.some(o=>o.status==="confirmed"&&o.source===row.source))throw conflict("Confirmed enrollment order not found.");
 }
 export async function activate(id){
-  return db.transaction(async tx=>{
-    const {row,course}=await lockForChange(tx,id);
+  const {access,enrollment}=await db.transaction(async tx=>{
+    const {row,course,student}=await lockForChange(tx,id);
     await requireManualOrFree(tx,row);
     if(row.status!=="pending")throw conflict("Only pending enrollment can be activated.");
-    await repo.updateEnrollment(tx,id,{...accessWindow(course,new Date()),status:"active"});
-    return detail(tx,id);
+    const active=await repo.updateEnrollment(tx,id,{...accessWindow(course,new Date()),status:"active"});
+    return {enrollment:await detail(tx,id),access:{student,course,enrollment:active}};
   });
+  emailCourseAccess(access);
+  return enrollment;
 }
 export async function revoke(id,reason,adminId){
   return db.transaction(async tx=>{

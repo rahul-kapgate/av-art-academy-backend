@@ -5,6 +5,8 @@ import {quoteEnrollment,accessWindow,enrollmentAccessStatus,summarizePayments} f
 import * as enroll from "../enrollment/enrollment.repository.js";
 import {eligibleCoupon,paymentEnvironment,redeemConfirmed} from "../coupons/coupon.service.js";
 import * as repo from "./checkout.repository.js";
+import {runInBackground} from "../../services/email/email.client.js";
+import {sendCourseAccessEmail,sendPaymentConfirmedEmail,sendRefundProcessedEmail} from "../../services/email/resend.service.js";
 import {gateway,razorpayConfig,validSignature,validGatewayId} from "./razorpay.client.js";
 
 const bad=message=>new AppError(message,400);
@@ -38,7 +40,8 @@ async function view(id,userId,{includeCheckout=false,awaitingCapture=false}={}){
 // A local price snapshot + enrollment + payment intent are committed before
 // contacting Razorpay. All local enrollment writers lock student/course first.
 async function prepare(userId,courseId,input){
-  return db.transaction(async tx=>{
+  let access=null;
+  const result=await db.transaction(async tx=>{
     const user=await enroll.lockStudent(tx,userId);
     if(!user||user.accountStatus!=="active"||user.role!=="user")throw new AppError("Active student not found.",404);
     const course=await enroll.lockCourse(tx,courseId);
@@ -70,8 +73,12 @@ async function prepare(userId,courseId,input){
       else await repo.reserve(tx,coupon.id,order.id,now);
     }
     if(!zero)await repo.insertPayment(tx,{orderId:order.id,environment:order.environment,transactionType:"collection",provider:"razorpay",status:"pending",amountPaise:order.finalAmountPaise,currency:"INR"});
+    if(zero)access={student:user,course,enrollment:entitlement};
     return order;
   });
+  // A coupon covered the full price, so there is no payment to confirm.
+  if(access)runInBackground(()=>sendCourseAccessEmail(access));
+  return result;
 }
 function assertOrder(remote,order){
   if(!remote||!validGatewayId(remote.id,"order")||remote.receipt!==order.id||amount(remote.amount)!==order.finalAmountPaise||remote.currency!=="INR"||remote.partial_payment===true)throw gatewayError();
@@ -135,7 +142,9 @@ async function fetchPaymentState(id,paymentId){
 }
 async function settle(id,state){
   const before=await getContext(id);
-  return db.transaction(async tx=>{
+  // Callback, webhook and reconciliation can all settle the same payment. The
+  // locked rows show what is new, so each email is sent only once.
+  const {student,course,order,confirmed,accessActive,newRefunds}=await db.transaction(async tx=>{
     // Same lock order as enrollment management; capture never overrides an
     // explicit admin revocation or resurrects a deleted/inactive account.
     const user=before.enrollment.userId?await enroll.lockStudent(tx,before.enrollment.userId):null;
@@ -146,11 +155,12 @@ async function settle(id,state){
     if(!order||!entitlement||!course||!local||order.environment!==paymentEnvironment()||order.source!=="purchase"||local.gatewayOrderId!==state.payment.order_id||amount(state.payment.amount)!==order.finalAmountPaise)throw gatewayError();
     if(order.status==="cancelled")throw conflict("Captured payment on cancelled order. Manual reconciliation required.");
     if(local.status==="succeeded"&&local.gatewayPaymentId!==state.payment.id)throw conflict("A different payment already settled this order. Contact support.");
-    const now=new Date();
+    const now=new Date(),newRefunds=[],confirmed=order.status!=="confirmed";
+    let accessActive=false;
     if(local.status!=="succeeded"){
       await repo.updatePayment(tx,local.id,{status:"succeeded",gatewayPaymentId:state.payment.id,method:typeof state.payment.method==="string"?state.payment.method.slice(0,20):null,settledAt:now});
     }
-    if(order.status!=="confirmed"){
+    if(confirmed){
       if(order.couponDiscountPaise>0n&&!await repo.redeem(tx,id,now))throw conflict("Coupon reservation missing. Manual reconciliation required.");
       await repo.updateOrder(tx,id,{status:"confirmed",confirmedAt:now});
     }
@@ -159,6 +169,7 @@ async function settle(id,state){
     for(const refund of state.processed){
       if(existingRefunds.has(refund.id))continue;
       await repo.insertPayment(tx,{orderId:id,originalPaymentId:local.id,environment:order.environment,transactionType:"refund",provider:"razorpay",status:"succeeded",gatewayPaymentId:state.payment.id,gatewayRefundId:refund.id,amountPaise:amount(refund.amount),currency:"INR",settledAt:now});
+      newRefunds.push(refund);
     }
     const balance=summarizePayments(order.finalAmountPaise,await repo.ledger(tx,id));
     // Any processed refund on an online full-payment purchase suspends access.
@@ -170,9 +181,18 @@ async function settle(id,state){
       // funds regardless, leave access pending for admin reconciliation.
       let window;
       try{window=accessWindow(course,now);}catch(error){if(error.statusCode!==400)throw error;}
-      if(window)await enroll.updateEnrollment(tx,entitlement.id,{status:"active",...window});
+      if(window){
+        await enroll.updateEnrollment(tx,entitlement.id,{status:"active",...window});
+        accessActive=true;
+      }
     }
+    return {student:user,course,order,confirmed,accessActive,newRefunds};
   });
+  if(!student)return;
+  if(newRefunds.length){
+    const amountPaise=newRefunds.reduce((total,refund)=>total+amount(refund.amount),0n);
+    runInBackground(()=>sendRefundProcessedEmail({student,course,order,refundId:newRefunds[0].id,amountPaise}));
+  }else if(confirmed)runInBackground(()=>sendPaymentConfirmedEmail({student,course,order,accessActive}));
 }
 export async function reconcile(id,userId){
   const {order,enrollment,course}=await getContext(id,userId);

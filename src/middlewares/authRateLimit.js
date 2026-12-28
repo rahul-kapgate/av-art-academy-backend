@@ -97,6 +97,21 @@ export const forgotPasswordResetRateLimit =
     },
   });
 
+// Per account, whatever IP the attempts come from. Only failed logins count.
+export const loginEmailRateLimit = rateLimit({
+  ...commonOptions,
+  standardHeaders: false, // Keep the IP limit's headers.
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+  skip: (req) => typeof req.body?.email !== "string",
+  keyGenerator: (req) => `email:${req.body.email.trim().toLowerCase()}`,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again later.",
+  },
+});
+
 export const refreshRateLimit =
   rateLimit({
     ...commonOptions,

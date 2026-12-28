@@ -16,7 +16,8 @@ import {
   createPendingUser,
   updatePendingUser,
   findLatestRegistrationOtp,
-  deletePendingRegistrationOtps,
+  expirePendingRegistrationOtps,
+  recentRegistrationOtps,
   createRegistrationOtp,
   deleteOtpById,
   getRegistrationVerificationForUpdate,
@@ -36,6 +37,24 @@ const addMinutes = (date, minutes) => {
 
 const secondsSince = (date) => {
   return Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+};
+
+const requireBelowHourlyLimit = async (pendingUserId, client) => {
+  const hourMs = 60 * 60 * 1000;
+  const limit = env.registrationOtpMaxPerHour;
+  const recent = await recentRegistrationOtps(pendingUserId, new Date(Date.now() - hourMs), limit, client);
+
+  if (recent.length < limit) return;
+
+  // A new code is allowed once the oldest counted one is an hour old.
+  const retryAfter = Math.max(1, 3600 - secondsSince(recent.at(-1).created_at));
+  const minutes = Math.ceil(retryAfter / 60);
+
+  throw new AppError(
+    `Too many verification codes requested. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    429,
+    { code: "OTP_LIMIT_REACHED", retryAfter },
+  );
 };
 
 const checkUserConflicts = async ({ email, mobile }, db) => {
@@ -129,6 +148,8 @@ export const startRegistration = async ({ name, email, mobile, password }) => {
           );
         }
       }
+
+      await requireBelowHourlyLimit(existingPendingUser.id, client);
     }
 
     const now = new Date();
@@ -163,7 +184,7 @@ export const startRegistration = async ({ name, email, mobile, password }) => {
     /*
      * Only one active registration OTP.
      */
-    await deletePendingRegistrationOtps(pendingUser.id, client);
+    await expirePendingRegistrationOtps(pendingUser.id, client);
 
     const otpHash = hashOtp({
       otp,
@@ -438,7 +459,9 @@ export const resendRegistrationOtp = async ({ pendingUserId }) => {
       }
     }
 
-    await deletePendingRegistrationOtps(pendingUserId, client);
+    await requireBelowHourlyLimit(pendingUserId, client);
+
+    await expirePendingRegistrationOtps(pendingUserId, client);
 
     const otpHash = hashOtp({
       otp,
