@@ -47,10 +47,11 @@ for (const [type, send] of Object.entries(senders)) {
     const [{ key, body }] = requests;
     assert.equal(key, `${type}/1`);
     assert.deepEqual(body.to, [user.email]);
-    assert.ok(body.html.includes("Inspire. Create. Master.") && body.html.includes("https://site.example/contact"));
+    assert.ok(body.html.includes("You received this email because") && body.html.includes("https://site.example/contact"));
     assert.ok(body.html.includes("&lt;b&gt;Asha") && !body.html.includes("<b>Asha"));
     assert.ok(!/undefined|\[object/.test(body.html + body.text));
-    if (type.endsWith("otp")) assert.ok(body.html.includes("012345") && body.text.includes("012345"));
+    if (type.endsWith("otp")) assert.match(body.text, /code is 012345\n/);
+    if (type.endsWith("otp")) assert.equal(body.html.split("012345").length, 2);
     assert.ok(!body.subject.includes("012345") && !body.html.split("<table")[0].includes("012345"));
   });
 }

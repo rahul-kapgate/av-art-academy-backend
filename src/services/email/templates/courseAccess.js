@@ -9,8 +9,6 @@ const startLearning = (slug) => ({
 export const courseAccessTemplate = ({ name, courseTitle, courseSlug, expiresAt }) => renderEmail({
   subject: "Your AV Art Academy course is ready",
   preview: `You now have access to ${courseTitle}.`,
-  tone: "success",
-  label: "Course access",
   title: "Your course is ready",
   name,
   lines: ["You now have access to the course below. Open it any time from My Courses."],
@@ -25,9 +23,7 @@ export const courseAccessTemplate = ({ name, courseTitle, courseSlug, expiresAt 
 export const paymentConfirmedTemplate = ({ name, courseTitle, courseSlug, amountPaise, orderId, accessActive }) => renderEmail({
   subject: "Payment received for your AV Art Academy course",
   preview: `We received ${formatAmount(amountPaise)} for ${courseTitle}.`,
-  tone: "success",
-  label: "Payment received",
-  title: accessActive ? "You're enrolled!" : "We received your payment",
+  title: accessActive ? "You're enrolled" : "We received your payment",
   name,
   lines: [accessActive
     ? "Thank you for your payment. Your course is ready to start."
@@ -43,7 +39,6 @@ export const paymentConfirmedTemplate = ({ name, courseTitle, courseSlug, amount
 export const refundProcessedTemplate = ({ name, courseTitle, amountPaise, orderId }) => renderEmail({
   subject: "Your AV Art Academy refund was processed",
   preview: `Your refund of ${formatAmount(amountPaise)} is on its way.`,
-  label: "Refund processed",
   title: "Your refund is on its way",
   name,
   lines: [
@@ -55,5 +50,5 @@ export const refundProcessedTemplate = ({ name, courseTitle, amountPaise, orderI
     ["Refund amount", formatAmount(amountPaise)],
     ["Order ID", orderId],
   ],
-  notice: { title: "Didn't expect this refund?", text: "Contact us and share the order ID above." },
+  notice: "If you didn't expect this refund, contact us and share the order ID above.",
 });
