@@ -35,7 +35,10 @@ import { dashboardRoutes } from "../modules/dashboard/dashboard.routes.js";
 
 import { adminBlogRoutes } from "../modules/blog/blog.routes.js";
 
+import masterclassRoutes from "../modules/masterclass/masterclass.routes.js";
+
 const router = Router();
+router.use("/masterclasses", masterclassRoutes);
 router.use("/blogs", adminBlogRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/auth", adminAuthRoutes);

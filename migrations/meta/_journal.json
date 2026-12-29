@@ -148,6 +148,13 @@
       "when": 1798520776126,
       "tag": "0020_shared_question_images",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798546017123,
+      "tag": "0021_masterclass_foundation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,180 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 180
+    },
+    "slug": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "shortDescription": {
+      "type": "string",
+      "maxLength": 500,
+      "nullable": true
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 30000,
+      "nullable": true
+    },
+    "instructorName": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "isFree": {
+      "type": "boolean"
+    },
+    "priceAmount": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "salePriceAmount": {
+      "type": "string",
+      "nullable": true,
+      "pattern": "^[0-9]+$"
+    },
+    "startsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "endsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "registrationClosesAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "meetingProvider": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+        "google_meet",
+        "zoom",
+        "custom"
+      ]
+    },
+    "meetingUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "nullable": true,
+      "format": "uri",
+      "description": "Private HTTPS link; admin only."
+    },
+    "recordingUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "nullable": true,
+      "format": "uri",
+      "description": "Private HTTPS link; admin only."
+    },
+    "accessEndAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "INR"
+      ]
+    },
+    "thumbnailUrl": {
+      "type": "string",
+      "nullable": true
+    },
+    "thumbnailPath": {
+      "type": "string",
+      "nullable": true
+    },
+    "thumbnailFileId": {
+      "type": "string",
+      "nullable": true
+    },
+    "bannerUrl": {
+      "type": "string",
+      "nullable": true
+    },
+    "bannerPath": {
+      "type": "string",
+      "nullable": true
+    },
+    "bannerFileId": {
+      "type": "string",
+      "nullable": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "cancelled",
+        "archived"
+      ]
+    },
+    "sessionState": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled",
+        "archived"
+      ]
+    },
+    "registrationOpen": {
+      "type": "boolean"
+    },
+    "createdBy": {
+      "type": "string",
+      "nullable": true,
+      "format": "uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    },
+    "archivedAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    },
+    "enrollmentCount": {
+      "type": "integer"
+    }
+  }
+}

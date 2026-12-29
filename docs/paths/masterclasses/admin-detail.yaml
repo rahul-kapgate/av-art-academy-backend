@@ -1,0 +1,133 @@
+{
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Admin Masterclasses"
+    ],
+    "summary": "Get masterclass for editing",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "masterclass": {
+                      "$ref": "./detail-schema.yaml"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or incomplete configuration"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Masterclass not found"
+      },
+      "409": {
+        "description": "State conflict or duplicate slug"
+      },
+      "500": {
+        "description": "Unexpected server error"
+      }
+    },
+    "description": "Contains private links; admin only and no-store."
+  },
+  "patch": {
+    "tags": [
+      "Admin Masterclasses"
+    ],
+    "summary": "Update masterclass",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "masterclass": {
+                      "$ref": "./detail-schema.yaml"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or incomplete configuration"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Masterclass not found"
+      },
+      "409": {
+        "description": "State conflict or duplicate slug"
+      },
+      "500": {
+        "description": "Unexpected server error"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "./patch-schema.yaml"
+          }
+        }
+      }
+    },
+    "description": "Image URLs, IDs, status and creator are not writable here. Published slugs are immutable."
+  }
+}

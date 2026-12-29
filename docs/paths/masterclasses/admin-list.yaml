@@ -1,0 +1,193 @@
+{
+  "get": {
+    "tags": [
+      "Admin Masterclasses"
+    ],
+    "summary": "List masterclasses",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Paginated list (no private URLs)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "masterclasses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./card-schema.yaml"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or incomplete configuration"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "500": {
+        "description": "Unexpected server error"
+      }
+    },
+    "parameters": [
+      {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "published",
+            "cancelled",
+            "archived"
+          ]
+        }
+      }
+    ]
+  },
+  "post": {
+    "tags": [
+      "Admin Masterclasses"
+    ],
+    "summary": "Create a draft masterclass",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "201": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "masterclass": {
+                      "$ref": "./detail-schema.yaml"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or incomplete configuration"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "409": {
+        "description": "State conflict or duplicate slug"
+      },
+      "500": {
+        "description": "Unexpected server error"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "./create-schema.yaml"
+          },
+          "example": {
+            "title": "Still Life Drawing Masterclass",
+            "shortDescription": "Live still life demonstration",
+            "description": "Learn shading and composition with live guidance.",
+            "instructorName": "Vickey Sir",
+            "language": "Hindi & English",
+            "highlights": [
+              "Live drawing demonstration",
+              "Practical exercises"
+            ],
+            "isFree": false,
+            "priceAmount": 499,
+            "salePriceAmount": 399,
+            "startsAt": "2027-01-10T11:00:00+05:30",
+            "endsAt": "2027-01-10T13:00:00+05:30",
+            "meetingProvider": "google_meet",
+            "meetingUrl": "https://meet.google.com/example",
+            "accessEndAt": null
+          }
+        }
+      }
+    },
+    "description": "Registration deadline defaults to the start time. Use ISO-8601 timestamps including offset."
+  }
+}

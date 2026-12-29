@@ -1,0 +1,106 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 180
+    },
+    "slug": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "shortDescription": {
+      "type": "string",
+      "maxLength": 500,
+      "nullable": true
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 30000,
+      "nullable": true
+    },
+    "instructorName": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "isFree": {
+      "type": "boolean"
+    },
+    "priceAmount": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90000000000
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9]{1,11}$"
+        }
+      ],
+      "description": "Whole INR rupees"
+    },
+    "salePriceAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 90000000000,
+      "nullable": true,
+      "description": "Optional sale price in whole INR rupees (digits as a string also accepted)."
+    },
+    "startsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "endsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "registrationClosesAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "meetingProvider": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+        "google_meet",
+        "zoom",
+        "custom"
+      ]
+    },
+    "meetingUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "nullable": true,
+      "format": "uri",
+      "description": "Private HTTPS link; admin only."
+    },
+    "recordingUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "nullable": true,
+      "format": "uri",
+      "description": "Private HTTPS link; admin only."
+    },
+    "accessEndAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}
