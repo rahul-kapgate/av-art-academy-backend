@@ -14,8 +14,9 @@ function endpoint() {
   return url.href;
 }
 
+const shared = /^\/question-images\/[a-f0-9]{64}\.(jpg|png|webp)$/;
 function checkedPath(object) {
-  if (object.storageBucket !== account || !allowedPath.test(object.objectKey)) {
+  if (object.storageBucket !== account || (!allowedPath.test(object.objectKey) && !shared.test(object.objectKey))) {
     throw new Error("Unexpected ImageKit object location");
   }
   return object.objectKey;
@@ -69,6 +70,7 @@ export const imagekitProvider = {
   // The durable queue records a known, unique path BEFORE the upload.
   // Find the exact file by path even if the process died before saving its fileId.
   async deleteFile(object) {
+    if (shared.test(object.objectKey)) return; // Shared assets require separate garbage collection.
     const path = checkedPath(object);
     const folder = path.slice(0, path.lastIndexOf("/") + 1);
     const limit = 100;
@@ -88,3 +90,22 @@ export const imagekitProvider = {
     }
   },
 };
+
+import { createHash } from "node:crypto";
+export async function sharedImage(bytes, mimeType) {
+  const ext = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[mimeType];
+  if (!ext) throw Error("Unsupported question image");
+  const name = createHash("sha256").update(bytes).digest("hex")+"."+ext;
+  const object = {storageProvider:"imagekit",storageBucket:account,objectKey:"/question-images/"+name};
+  const find = async () => {
+    const items = await imagekit.assets.list({path:"/question-images/",name,type:"file",limit:100},request);
+    const item = items.find(x=>x.filePath===object.objectKey);
+    if (!item) return null;
+    if (!item.fileId || item.isPrivateFile!==true || item.size!==bytes.length) throw Error("Unexpected shared asset metadata "+name);
+    return {...object,imagekitFileId:item.fileId,imageUrl:imageUrl(object)};
+  };
+  const existing=await find().catch(e=>{if(e.status!==404) throw e; return null});
+  if(existing) return existing;
+  try {return {...object,...await imagekitProvider.uploadFile(object,bytes,mimeType)}}
+  catch(e){const retry=await find();if(retry)return retry;throw e}
+}

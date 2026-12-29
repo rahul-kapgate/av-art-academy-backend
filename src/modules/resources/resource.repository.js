@@ -108,6 +108,7 @@ export const objectLocation = row => row?.objectKey ? {
   storageProvider:row.storageProvider,storageBucket:row.storageBucket,objectKey:row.objectKey,
 } : null;
 export async function queueCleanup(client,object,availableAt = new Date()) {
+  if (object?.objectKey?.startsWith("/question-images/")) return;
   if (!object) return;
   await client.insert(storageCleanupJobs).values({...object,availableAt}).onConflictDoNothing();
 }

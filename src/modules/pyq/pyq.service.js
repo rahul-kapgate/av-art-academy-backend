@@ -1,7 +1,8 @@
 import {db} from "../../config/database.js";
 import AppError from "../../utils/AppError.js";
 import * as storage from "../../services/storage/storage.service.js";
-import {objectLocation,queueCleanup,removeCleanup} from "../resources/resource.repository.js";
+import { sharedImage } from "../../services/storage/imagekit.provider.js";
+import {objectLocation,queueCleanup} from "../resources/resource.repository.js";
 import * as repo from "./pyq.repository.js";
 const missing=message=>new AppError(message,404);
 const conflict=message=>new AppError(message,409);
@@ -74,13 +75,12 @@ export async function uploadImage(paperId,id,file){
   const initial=await requirePaper(paperId);
   if(initial.status!=="draft")throw conflict("Move this paper to draft before uploading an image.");
   await requireQuestion(paperId,id);
-  const object=storage.createImageLocation(id,file.extension,"pyq/questions");
-  await queueCleanup(db,object,new Date(Date.now()+3600000));
-  const uploaded=await storage.uploadFile(object,file.bytes,file.mimeType);
+  const object=await sharedImage(file.bytes,file.mimeType);
+  // The shared object includes ImageKit metadata.
   return db.transaction(async tx=>{
     await draft(paperId,tx);const old=await requireQuestion(paperId,id,tx);
-    const saved=await repo.updateQuestion(tx,paperId,id,{...object,...uploaded,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
-    await queueCleanup(tx,objectLocation(old));await removeCleanup(tx,object);
+    const saved=await repo.updateQuestion(tx,paperId,id,{...object,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
+    await queueCleanup(tx,objectLocation(old));
     return question(saved);
   });
 }
