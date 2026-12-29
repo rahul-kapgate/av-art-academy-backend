@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { db } from "../../../config/database.js";
 import AppError from "../../../utils/AppError.js";
 import * as storage from "../../../services/storage/storage.service.js";
-import { objectLocation, queueCleanup, removeCleanup } from "../../resources/resource.repository.js";
+import { sharedImage } from "../../../services/storage/imagekit.provider.js";
+import { objectLocation, queueCleanup } from "../../resources/resource.repository.js";
 import * as repo from "./question-bank.repository.js";
 
 const questionHash=text=>createHash("sha256").update(text.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase()).digest("hex");
@@ -93,15 +94,14 @@ export async function deleteQuestion(bankId,id) {
 }
 export async function uploadImage(bankId,id,file) {
   await requireQuestion(bankId,id);
-  const object=storage.createImageLocation(id,file.extension,"mock-tests/questions");
-  await queueCleanup(db,object,new Date(Date.now()+3600000));
-  const uploaded=await storage.uploadFile(object,file.bytes,file.mimeType);
+  const object=await sharedImage(file.bytes,file.mimeType);
+  // The shared object includes ImageKit metadata.
   return db.transaction(async tx=>{
     await requireBank(bankId,tx,true);
     const row=await requireQuestion(bankId,id,tx,true);
-    const saved=await repo.updateQuestion(tx,bankId,id,{...object,...uploaded,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
+    const saved=await repo.updateQuestion(tx,bankId,id,{...object,fileName:file.fileName,fileSize:file.bytes.length,mimeType:file.mimeType});
     await queueCleanup(tx,objectLocation(row));
-    await removeCleanup(tx,object);
+
     return adminQuestion(saved);
   });
 }

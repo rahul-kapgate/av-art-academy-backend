@@ -362,7 +362,7 @@ export const mockQuestions = pgTable("mock_questions", {
 }, (table) => [
 	foreignKey({ columns: [table.bankId], foreignColumns: [mockQuestionBanks.id], name: "fk_mock_questions_bank" }).onDelete("restrict"),
 	unique("mock_questions_bank_hash_unique").on(table.bankId, table.questionHash),
-	unique("mock_questions_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
+	uniqueIndex("mock_questions_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey).where(sql`object_key NOT LIKE '/question-images/%'`),
 	index("idx_mock_questions_bank_status_difficulty").on(table.bankId, table.status, table.difficulty),
 	check("mock_questions_difficulty_check", sql`difficulty IN ('easy', 'medium', 'hard')`),
 	check("mock_questions_status_check", sql`status IN ('draft', 'published', 'archived')`),
@@ -431,7 +431,7 @@ export const pyqQuestions = pgTable("pyq_questions", {
 }, t=>[
   foreignKey({columns:[t.paperId],foreignColumns:[pyqPapers.id],name:"fk_pyq_questions_paper"}).onDelete("restrict"),
   unique("pyq_questions_order_unique").on(t.paperId,t.displayOrder),
-  unique("pyq_questions_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey),
+  uniqueIndex("pyq_questions_object_unique").on(t.storageProvider,t.storageBucket,t.objectKey).where(sql`object_key NOT LIKE '/question-images/%'`),
   check("pyq_questions_fields_check",sql`difficulty IN ('easy','medium','hard') AND marks BETWEEN 1 AND 100 AND display_order > 0`),
   check("pyq_questions_options_check",sql`CASE WHEN jsonb_typeof(options) = 'array' THEN jsonb_array_length(options) BETWEEN 2 AND 8 AND options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)) ELSE false END`),
   check("pyq_questions_image_check",sql`
