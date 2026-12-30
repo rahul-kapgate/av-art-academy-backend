@@ -18,6 +18,12 @@ export const findUserByEmail = async (email, client = db) => {
   return user ?? null;
 };
 
+// Caller must hold the user row lock and have checked the original hash.
+export const upgradeLegacyPasswordHash = async (userId, passwordHash, client) => {
+  await client.update(users).set({ passwordHash, updatedAt: sql`NOW()` })
+    .where(eq(users.id, userId));
+};
+
 export const revokeSameDeviceSession = async ({ userId, deviceId }, client) => {
   await client.update(userSessions).set({
     revokedAt: sql`NOW()`, revokedReason: "same_device_login", updatedAt: sql`NOW()`,
