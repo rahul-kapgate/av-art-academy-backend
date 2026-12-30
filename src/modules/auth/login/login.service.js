@@ -6,7 +6,7 @@ import { env } from "../../../config/env.js";
 
 import AppError from "../../../utils/AppError.js";
 
-import { verifyPassword } from "../../../utils/password.js";
+import { canUpgradeLegacyPassword, hashPassword, verifyPassword } from "../../../utils/password.js";
 
 import { generateAccessToken } from "../../../utils/accessToken.js";
 
@@ -18,6 +18,7 @@ import {
 import {
   findUserByEmail,
   findUserByIdForUpdate,
+  upgradeLegacyPasswordHash,
   revokeSameDeviceSession,
   createSession,
 } from "./login.repository.js";
@@ -54,6 +55,12 @@ export const loginUser = async ({
     throw invalidCredentials();
   }
 
+  // Compute the replacement outside the transaction, only after a valid
+  // bcrypt comparison. The row lock below prevents overwriting a reset.
+  const upgradedHash = canUpgradeLegacyPassword(user.password_hash, password)
+    ? await hashPassword(password)
+    : null;
+
   const refreshToken = generateRefreshToken();
 
   const refreshTokenHash = hashRefreshToken(refreshToken);
@@ -75,6 +82,12 @@ export const loginUser = async ({
     if (recovery) {
       await client.commit();
       return { recovery };
+    }
+
+    // The account is eligible to sign in and its hash is still the one
+    // verified above. Rehashing is not a password change or a session reset.
+    if (upgradedHash) {
+      await upgradeLegacyPasswordHash(user.id, upgradedHash, client);
     }
 
     /*
