@@ -1,3 +1,4 @@
+import {admin as assessmentAdmin,student as assessmentStudent} from "./modules/assessments/routes.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -147,6 +148,8 @@ app.get("/health", (req, res) => {
 
 // API routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/me/courses/:course/assessments", assessmentStudent);
+app.use("/api/v1/admin/assessments", assessmentAdmin);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
 app.use("/api/v1/masterclasses",sessions);

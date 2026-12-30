@@ -1129,3 +1129,78 @@ export const blogCourseAssignments = pgTable("blog_course_assignments", {
   index("idx_blog_course_assignments_course").on(t.courseId),
   check("blog_course_assignments_order_check", sql`display_order > 0`),
 ]).enableRLS();
+
+export const assessments=pgTable("assessments",{
+  id:uuid().primaryKey().defaultRandom(),
+  title:text().notNull(),
+  category:text().notNull(),
+  instructions:text().notNull(),
+  marks:integer().notNull(),
+  minutes:integer(),
+  attempts:integer(),
+  status:text().notNull(),
+  created_at:timestamp({withTimezone:true}).notNull(),
+},t=>[check("assessments_valid",sql`marks>0 AND minutes>0 AND attempts>0 AND status in ('draft','published','archived')`),]).enableRLS();
+
+export const assessment_criteria=pgTable("assessment_criteria",{
+  id:uuid().primaryKey().defaultRandom(),
+  assessment_id:uuid().references(()=>assessments.id).notNull(),
+  label:text().notNull(),
+  marks:integer().notNull(),
+  position:integer().notNull(),
+},t=>[check("assessment_criteria_valid",sql`marks>0`),]).enableRLS();
+
+export const course_assessments=pgTable("course_assessments",{
+  id:uuid().primaryKey().defaultRandom(),
+  course_id:uuid().references(()=>courses.id).notNull(),
+  assessment_id:uuid().references(()=>assessments.id).notNull(),
+  position:integer().notNull(),
+  due_at:timestamp({withTimezone:true}),
+  enabled:boolean().notNull(),
+},t=>[check("course_assessments_valid",sql`position>0`),unique().on(t.course_id,t.assessment_id),]).enableRLS();
+
+export const assessment_files=pgTable("assessment_files",{
+  id:uuid().primaryKey().defaultRandom(),
+  assessment_id:uuid().references(()=>assessments.id).notNull(),
+  name:text().notNull(),
+  mime:text().notNull(),
+  location:jsonb().notNull(),
+},t=>[]).enableRLS();
+
+export const assessment_submissions=pgTable("assessment_submissions",{
+  id:uuid().primaryKey().defaultRandom(),
+  assignment_id:uuid().references(()=>course_assessments.id).notNull(),
+  user_id:uuid().references(()=>users.id,{onDelete:"set null"}),
+  attempt:integer().notNull(),
+  status:text().notNull(),
+  note:text(),
+  started_at:timestamp({withTimezone:true}).notNull(),
+  deadline:timestamp({withTimezone:true}),
+  submitted_at:timestamp({withTimezone:true}),
+},t=>[check("assessment_submissions_valid",sql`attempt>0 AND status in ('draft','submitted','reviewing','revision','evaluated')`),unique().on(t.assignment_id,t.user_id,t.attempt),]).enableRLS();
+
+export const assessment_submission_files=pgTable("assessment_submission_files",{
+  id:uuid().primaryKey().defaultRandom(),
+  submission_id:uuid().references(()=>assessment_submissions.id).notNull(),
+  name:text().notNull(),
+  mime:text().notNull(),
+  location:jsonb().notNull(),
+},t=>[]).enableRLS();
+
+export const assessment_evaluations=pgTable("assessment_evaluations",{
+  id:uuid().primaryKey().defaultRandom(),
+  submission_id:uuid().references(()=>assessment_submissions.id).notNull(),
+  reviewer:uuid().references(()=>users.id,{onDelete:"set null"}),
+  feedback:text().notNull(),
+  score:integer().notNull(),
+  correction:jsonb(),
+  created_at:timestamp({withTimezone:true}).notNull(),
+  notified_at:timestamp({withTimezone:true}),
+},t=>[check("assessment_evaluations_valid",sql`score>=0`),unique().on(t.submission_id),]).enableRLS();
+
+export const assessment_evaluation_scores=pgTable("assessment_evaluation_scores",{
+  id:uuid().primaryKey().defaultRandom(),
+  evaluation_id:uuid().references(()=>assessment_evaluations.id).notNull(),
+  criterion_id:uuid().references(()=>assessment_criteria.id).notNull(),
+  score:integer().notNull(),
+},t=>[check("assessment_evaluation_scores_valid",sql`score>=0`),unique().on(t.evaluation_id,t.criterion_id),]).enableRLS();
