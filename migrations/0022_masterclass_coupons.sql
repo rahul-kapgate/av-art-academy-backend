@@ -1,0 +1,2 @@
+ALTER TABLE "coupons" DROP CONSTRAINT "coupon_rules_check";--> statement-breakpoint
+ALTER TABLE "coupons" ADD CONSTRAINT "coupon_rules_check" CHECK (scope IN ('all_courses','selected_courses','all_masterclasses') AND min_purchase_paise BETWEEN 0 AND 9000000000000 AND per_user_limit > 0 AND (total_usage_limit IS NULL OR total_usage_limit > 0) AND (valid_until IS NULL OR valid_until > valid_from));

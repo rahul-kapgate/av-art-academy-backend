@@ -100,6 +100,9 @@ tags:
   - name: Student Management
     description: Admin-only student directory and profile overview
 
+  - name: Admin Masterclasses
+    description: Standalone masterclass management and private session configuration
+
   - name: Admin Blogs
     description: Editorial management and course recommendations
 
@@ -107,6 +110,18 @@ tags:
     description: Published articles and categories
 
 paths:
+  /api/v1/admin/masterclasses:
+    $ref: "./paths/masterclasses/admin-list.yaml"
+  /api/v1/admin/masterclasses/{id}:
+    $ref: "./paths/masterclasses/admin-detail.yaml"
+  /api/v1/admin/masterclasses/{id}/publish:
+    $ref: "./paths/masterclasses/admin-publish.yaml"
+  /api/v1/admin/masterclasses/{id}/cancel:
+    $ref: "./paths/masterclasses/admin-cancel.yaml"
+  /api/v1/admin/masterclasses/{id}/archive:
+    $ref: "./paths/masterclasses/admin-archive.yaml"
+  /api/v1/admin/masterclasses/{id}/images/{kind}:
+    $ref: "./paths/masterclasses/admin-image.yaml"
   /api/v1/admin/blogs:
     $ref: "./paths/blog/admin-list.yaml"
   /api/v1/admin/blogs/categories:

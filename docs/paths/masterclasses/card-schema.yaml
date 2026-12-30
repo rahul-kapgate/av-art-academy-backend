@@ -1,0 +1,110 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 180
+    },
+    "slug": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "shortDescription": {
+      "type": "string",
+      "maxLength": 500,
+      "nullable": true
+    },
+    "instructorName": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "thumbnailUrl": {
+      "type": "string",
+      "nullable": true
+    },
+    "isFree": {
+      "type": "boolean"
+    },
+    "priceAmount": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "salePriceAmount": {
+      "type": "string",
+      "nullable": true,
+      "pattern": "^[0-9]+$"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "INR"
+      ]
+    },
+    "startsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "endsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "registrationClosesAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "accessEndAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "cancelled",
+        "archived"
+      ]
+    },
+    "meetingProvider": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+        "google_meet",
+        "zoom",
+        "custom"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sessionState": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled",
+        "archived"
+      ]
+    },
+    "registrationOpen": {
+      "type": "boolean"
+    }
+  }
+}

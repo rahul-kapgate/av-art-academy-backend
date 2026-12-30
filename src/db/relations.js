@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress, liveTests, courseLiveTests, liveTestQuestions, liveTestAttempts, liveTestAnswers } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, masterclasses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress, liveTests, courseLiveTests, liveTestQuestions, liveTestAttempts, liveTestAnswers } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -25,6 +25,7 @@ export const usersRelations = relations(users, ({one, many}) => ({
 		references: [roles.id]
 	}),
 	courses: many(courses),
+  masterclasses: many(masterclasses),
 	resources: many(resources),
 	mockQuestionBanks: many(mockQuestionBanks),
   videoSections: many(videoSections),
@@ -150,11 +151,16 @@ export const courseVideoSectionsRelations = relations(courseVideoSections, ({one
   section: one(videoSections,{fields:[courseVideoSections.sectionId],references:[videoSections.id]}),
 }));
 
+export const masterclassesRelations = relations(masterclasses,({one,many})=>({
+  creator:one(users,{fields:[masterclasses.createdBy],references:[users.id]}),
+  enrollments:many(courseEnrollments),
+}));
 export const courseEnrollmentsRelations = relations(courseEnrollments,({one,many})=>({
   student:one(users,{fields:[courseEnrollments.userId],references:[users.id],relationName:"student"}),
   enroller:one(users,{fields:[courseEnrollments.enrolledBy],references:[users.id],relationName:"enroller"}),
   revoker:one(users,{fields:[courseEnrollments.revokedBy],references:[users.id],relationName:"revoker"}),
   course:one(courses,{fields:[courseEnrollments.courseId],references:[courses.id]}),
+  masterclass:one(masterclasses,{fields:[courseEnrollments.masterclassId],references:[masterclasses.id]}),
   orders:many(enrollmentOrders),
 }));
 export const enrollmentOrdersRelations = relations(enrollmentOrders,({one,many})=>({

@@ -21,7 +21,7 @@ function normalize(input,now){
   }else if(discountType==="fixed"){
     if(fixedDiscountPaise===null||percentageBps!==null||maxDiscountPaise!==null)throw bad("Fixed coupons require fixedDiscountPaise and no percentage or cap.");
   }else throw bad("Invalid discount type.");
-  if(scope==="all_courses"&&courseIds.length||scope==="selected_courses"&&!courseIds.length)throw bad("Selected-course coupons require courseIds; all-course coupons must not include them.");
+  if(scope!=="selected_courses"&&courseIds.length||scope==="selected_courses"&&!courseIds.length)throw bad("Selected-course coupons require courseIds; all-course coupons must not include them.");
   const validFrom=input.validFrom===undefined?now:date(input.validFrom),validUntil=input.validUntil==null?null:date(input.validUntil);
   if(validUntil&&validUntil<=validFrom)throw bad("Coupon expiry must be after its start.");
   return {values:{description,discountType,percentageBps,fixedDiscountPaise:fixedDiscountPaise===null?null:positive(fixedDiscountPaise,"Fixed discount"),maxDiscountPaise:maxDiscountPaise===null?null:positive(maxDiscountPaise,"Maximum discount"),minPurchasePaise:paise(input.minPurchasePaise??0n,"Minimum purchase"),scope,totalUsageLimit,perUserLimit,isActive,validFrom,validUntil},courseIds};
@@ -86,10 +86,11 @@ export async function history(id,query){
 // after locking the student and course. Keep this lock until the redemption
 // is committed; all future reservation/release/confirmation writers must use
 // the same coupon-row lock before changing redemption usage.
-export async function eligibleCoupon(tx,{code,userId,courseId,environment=paymentEnvironment()}){
+export async function eligibleCoupon(tx,{code,userId,courseId,mc=false,environment=paymentEnvironment()}){
   const row=await repo.findCoupon(tx,"code",normalizeCouponCode(code),true);
   const now=new Date();
   if(!row||state(row,now)!=="active")throw unavailable();
+  if((row.scope==="all_masterclasses")!==mc)throw unavailable();
   if(row.scope==="selected_courses"&&!(await repo.getCourseIds(tx,row.id)).includes(courseId))throw unavailable();
   const usage=await repo.usage(tx,row.id,environment,now,userId);
   if(row.totalUsageLimit!==null&&usage.used>=row.totalUsageLimit||usage.userUsed>=row.perUserLimit)throw unavailable();
@@ -97,15 +98,18 @@ export async function eligibleCoupon(tx,{code,userId,courseId,environment=paymen
 }
 export const redeemConfirmed=repo.redeemConfirmed;
 export async function preview(input,source){
+  const mc=Boolean(input.masterclassId);
+  if(mc) input={...input,courseId:input.masterclassId};
   return db.transaction(async tx=>{
     const user=await enrollment.lockStudent(tx,input.userId);
     if(!user||user.accountStatus!=="active"||user.role!=="user")throw new AppError("Active student not found.",404);
-    const course=await enrollment.lockCourse(tx,input.courseId);
+    const course=await enrollment.lockCourse(tx,input.courseId,mc);
     if(!course||course.status!=="published"||(source==="purchase"&&course.visibility!=="public"))throw new AppError("Published course not found.",404);
-    if(await enrollment.findByPair(tx,input.userId,input.courseId,true))throw conflict("Student already has an enrollment for this course.");
+    if(mc&&course.registrationClosesAt<=new Date())throw conflict("Masterclass registration has closed.");
+    if(await enrollment.findByPair(tx,input.userId,input.courseId,true,mc))throw conflict("Student already has an enrollment for this course.");
     const now=new Date();
     accessWindow(course,now);
-    const coupon=await eligibleCoupon(tx,{code:input.couponCode,userId:input.userId,courseId:input.courseId});
+    const coupon=await eligibleCoupon(tx,{code:input.couponCode,userId:input.userId,courseId:input.courseId,mc});
     const quote=quoteEnrollment({course,source,coupon,agreedPricePaise:input.agreedPricePaise,allowCouponStack:input.allowCouponStack,negotiationReason:input.negotiationReason,now:new Date()});
     const {negotiationReason,couponStackOverride,...safe}=quote;
     return serialize({courseId:course.id,...safe,estimated:true});

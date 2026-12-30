@@ -10,6 +10,6 @@ export const activate=async(req,res)=>{v.parse(v.emptyBody,req.body??{});return 
 export const revoke=async(req,res)=>ok(res,{enrollment:await service.revoke(id(req),v.parse(v.revokeInput,req.body).reason,req.user.id)});
 export const restore=async(req,res)=>{v.parse(v.emptyBody,req.body??{});return ok(res,{enrollment:await service.restore(id(req))});};
 export const extend=async(req,res)=>ok(res,{enrollment:await service.extend(id(req),v.parse(v.extendInput,req.body).expiresAt)});
-export const free=async(req,res)=>{v.parse(v.emptyBody,req.body??{});const result=await service.freeEnroll(req.user.id,v.parseId(req.params.courseId));return ok(res,result,result.created?201:200);};
+export const free=async(req,res)=>{v.parse(v.emptyBody,req.body??{});const result=await service.freeEnroll(req.user.id,v.parseId(req.params.courseId??req.params.masterclassId),!!req.params.masterclassId);return ok(res,result,result.created?201:200);};
 export const mine=async(req,res)=>ok(res,await service.listEnrollments(v.parse(v.studentQuery,req.query),req.user.id));
 export const myCourse=async(req,res)=>ok(res,{enrollment:await service.getMyCourse(req.user.id,v.parseId(req.params.courseId))});

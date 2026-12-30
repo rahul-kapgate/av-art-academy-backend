@@ -1,3 +1,4 @@
+import {masterclasses} from "../../db/schema.js";
 import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { courseEnrollments as enrollments, courses, enrollmentOrders as orders, installments, payments, users } from "../../db/schema.js";
@@ -6,7 +7,7 @@ import { receiptNumber, summarizeAccount, summarizeOrder } from "./student-payme
 
 const snapshot = { isolationLevel: "repeatable read", accessMode: "read only" };
 const serialize = value => JSON.parse(JSON.stringify(value, (_key, v) => typeof v === "bigint" ? v.toString() : v));
-const courseFields = { id: courses.id, title: courses.title, slug: courses.slug, status: courses.status };
+const courseFields = { id:sql`coalesce(${courses.id},${masterclasses.id})`, title:sql`coalesce(${courses.title},${masterclasses.title})`, slug:sql`coalesce(${courses.slug},${masterclasses.slug})`, status:sql`coalesce(${courses.status},${masterclasses.status})` };
 
 export function createStudentPaymentsService(database, { environment, clock = () => new Date() }) {
   // Every query is scoped to the signed-in student and this payment environment.
@@ -15,7 +16,7 @@ export function createStudentPaymentsService(database, { environment, clock = ()
   const ledger = (tx, fields) => tx.select(fields).from(payments)
     .innerJoin(orders, eq(orders.id, payments.orderId))
     .innerJoin(enrollments, eq(enrollments.id, orders.enrollmentId))
-    .innerJoin(courses, eq(courses.id, enrollments.courseId))
+    .leftJoin(courses,eq(courses.id, enrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,enrollments.masterclassId))
     .leftJoin(installments, eq(installments.id, payments.installmentId));
   const present = ({ payment, course, installmentNumber }) => ({
     id: payment.id, orderId: payment.orderId, course, installmentNumber,
@@ -30,7 +31,7 @@ export function createStudentPaymentsService(database, { environment, clock = ()
       return serialize(await database.transaction(async tx => {
         const rows = await tx.select({ order: orders, enrollment: enrollments, course: courseFields }).from(orders)
           .innerJoin(enrollments, eq(enrollments.id, orders.enrollmentId))
-          .innerJoin(courses, eq(courses.id, enrollments.courseId))
+          .leftJoin(courses,eq(courses.id, enrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,enrollments.masterclassId))
           .where(and(own(userId), ne(orders.status, "cancelled"))).orderBy(desc(orders.createdAt), asc(orders.id));
         const ids = rows.map(row => row.order.id);
         const plans = ids.length ? await tx.select().from(installments).where(inArray(installments.orderId, ids))

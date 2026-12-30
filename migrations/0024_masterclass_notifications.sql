@@ -1,0 +1,2 @@
+ALTER TABLE "course_enrollments" ADD COLUMN "reminder_sent_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "course_enrollments" ADD COLUMN "cancellation_sent_at" timestamp with time zone;

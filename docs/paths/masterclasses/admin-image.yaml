@@ -1,0 +1,103 @@
+{
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "kind",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "enum": [
+          "thumbnail",
+          "banner"
+        ]
+      }
+    }
+  ],
+  "put": {
+    "tags": [
+      "Admin Masterclasses"
+    ],
+    "summary": "Upload or replace masterclass image",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "masterclass": {
+                      "$ref": "./detail-schema.yaml"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input or incomplete configuration"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Admin role required"
+      },
+      "404": {
+        "description": "Masterclass not found"
+      },
+      "409": {
+        "description": "State conflict or duplicate slug"
+      },
+      "413": {
+        "description": "Image too large"
+      },
+      "415": {
+        "description": "Unsupported image format"
+      },
+      "429": {
+        "description": "Upload limit exceeded"
+      },
+      "502": {
+        "description": "Image provider failure"
+      },
+      "500": {
+        "description": "Unexpected server error"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "image/webp": {
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          }
+        }
+      }
+    },
+    "description": "Raw static WebP, maximum 1,000,000 bytes. Thumbnail exactly 1280\u00d7720; banner exactly 1600\u00d71000."
+  }
+}

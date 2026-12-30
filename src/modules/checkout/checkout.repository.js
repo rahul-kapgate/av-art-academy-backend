@@ -5,7 +5,13 @@ export const findOrder=async(client,id,lock=false)=>{
   const q=client.select().from(orders).where(eq(orders.id,id));
   return (await(lock?q.for("update"):q))[0];
 };
-export const context=async(client,id)=>(await client.select({order:orders,enrollment:courseEnrollments,course:courses}).from(orders).innerJoin(courseEnrollments,eq(courseEnrollments.id,orders.enrollmentId)).innerJoin(courses,eq(courses.id,courseEnrollments.courseId)).where(eq(orders.id,id)))[0];
+import {masterclasses} from "../../db/schema.js";
+import {asProduct} from "../enrollment/enrollment.repository.js";
+export const context=async(client,id)=>{
+ const row=(await client.select({order:orders,enrollment:courseEnrollments,course:courses,session:masterclasses}).from(orders).innerJoin(courseEnrollments,eq(courseEnrollments.id,orders.enrollmentId)).leftJoin(courses,eq(courses.id,courseEnrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,courseEnrollments.masterclassId)).where(eq(orders.id,id)))[0];
+ if(row?.session)row.course=asProduct(row.session);
+ return row;
+};
 export const pendingOrder=async(client,enrollmentId)=>(await client.select().from(orders).where(and(eq(orders.enrollmentId,enrollmentId),eq(orders.status,"pending"))))[0];
 export const confirmedOrder=async(client,enrollmentId)=>(await client.select().from(orders).where(and(eq(orders.enrollmentId,enrollmentId),eq(orders.status,"confirmed"))).orderBy(desc(orders.createdAt)))[0];
 export const collection=async(client,id)=>(await client.select().from(payments).where(and(eq(payments.orderId,id),eq(payments.provider,"razorpay"),eq(payments.transactionType,"collection"))))[0];

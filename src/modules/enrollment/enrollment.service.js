@@ -36,11 +36,11 @@ export async function listEnrollments(query,studentId){
 }
 export const listStudents=repo.findStudents;
 export const getEnrollment=id=>detail(db,id);
-export async function getMyCourse(userId,courseId){
-  const existing=await repo.findByPair(db,userId,courseId);
+export async function getMyCourse(userId,courseId,mc=false){
+  const existing=await repo.findByPair(db,userId,courseId,false,mc);
   if(!existing)throw missing("Enrollment not found.");
   const enrollment=await detail(db,existing.id,userId);
-  const whatsappContact=enrollment.accessStatus==="active" && enrollment.course.status==="published"
+  const whatsappContact=!mc&&enrollment.accessStatus==="active" && enrollment.course.status==="published"
     ? await repo.getEnrolledCourseContact(db,userId,courseId)
     : null;
   return {...enrollment,whatsappContact};
@@ -50,8 +50,8 @@ async function requireStudent(client,id){
   if(!user||user.role!=="user"||user.accountStatus!=="active")throw missing("Active student not found.");
   return user;
 }
-async function requireCourse(client,id,publicOnly=false){
-  const course=await repo.lockCourse(client,id);
+async function requireCourse(client,id,publicOnly=false,mc=false){
+  const course=await repo.lockCourse(client,id,mc);
   if(!course||course.status!=="published"||(publicOnly&&course.visibility!=="public"))throw missing("Published course not found.");
   return course;
 }
@@ -62,19 +62,20 @@ async function createConfirmed(tx,{userId,course,quote,activateAccess,actorId,pl
   const now=new Date();
   // Reject past fixed-date enrollments even if activation is postponed.
   const window=accessWindow(course,now);
-  const row=await repo.createEnrollment(tx,{userId,courseId:course.id,source:quote.source,status:activateAccess?"active":"pending",enrolledBy:actorId??null,enrolledAt:now,
+  const row=await repo.createEnrollment(tx,{userId,...(course.masterclassId?{masterclassId:course.id}:{courseId:course.id}),source:quote.source,status:activateAccess?"active":"pending",enrolledBy:actorId??null,enrolledAt:now,
     ...(activateAccess?window:{startsAt:null,expiresAt:null})});
   const order=await repo.createOrder(tx,{...quote,enrollmentId:row.id,environment:environment(),status:"confirmed",confirmedAt:now,createdBy:actorId??null});
   if(coupon)await redeemConfirmed(tx,coupon.id,order.id,now);
   if(plan.length)await repo.createInstallments(tx,plan.map(i=>({...i,orderId:order.id})));
   return row;
 }
-export async function freeEnroll(userId,courseId){
+export async function freeEnroll(userId,courseId,mc=false){
   const {access,...result}=await db.transaction(async tx=>{
     // All enrollment writers take student -> course -> enrollment locks.
     const student=await requireStudent(tx,userId);
-    const course=await requireCourse(tx,courseId,true);
-    const existing=await repo.findByPair(tx,userId,courseId,true);
+    const course=await requireCourse(tx,courseId,true,mc);
+    if(mc&&course.registrationClosesAt<=new Date())throw conflict("Masterclass registration has closed.");
+    const existing=await repo.findByPair(tx,userId,courseId,true,mc);
     if(existing){
       if(existing.source==="free"&&enrollmentAccessStatus(existing,new Date())==="active")return {created:false,enrollment:await detail(tx,existing.id,userId)};
       throw conflict("An enrollment already exists. Contact the administrator for access or renewal.");
@@ -87,12 +88,15 @@ export async function freeEnroll(userId,courseId){
   return result;
 }
 export async function manualEnroll(input,adminId){
+  const mc=Boolean(input.masterclassId);
+  if(mc) input={...input,courseId:input.masterclassId};
   const {access,enrollment}=await db.transaction(async tx=>{
     const student=await requireStudent(tx,input.userId);
-    const course=await requireCourse(tx,input.courseId);
-    if(await repo.findByPair(tx,input.userId,input.courseId,true))throw conflict("Student already has an enrollment for this course.");
+    const course=await requireCourse(tx,input.courseId,false,mc);
+    if(mc&&course.registrationClosesAt<=new Date())throw conflict("Masterclass registration has closed.");
+    if(await repo.findByPair(tx,input.userId,input.courseId,true,mc))throw conflict("Student already has an enrollment for this course.");
     if(input.allowCouponStack&&!input.couponCode)throw new AppError("Coupon code is required for stack approval.",400);
-    const coupon=input.couponCode?await eligibleCoupon(tx,{code:input.couponCode,userId:input.userId,courseId:input.courseId}):null;
+    const coupon=input.couponCode?await eligibleCoupon(tx,{code:input.couponCode,userId:input.userId,courseId:input.courseId,mc}):null;
     const quote=quoteEnrollment({course,source:"manual",agreedPricePaise:input.agreedPricePaise,negotiationReason:input.negotiationReason,coupon,allowCouponStack:input.allowCouponStack,collectionMode:input.installments?"installments":"full",now:new Date()});
     const plan=input.installments?validateInstallmentPlan(quote.finalAmountPaise,input.installments):[];
     const row=await createConfirmed(tx,{userId:input.userId,course,quote,activateAccess:input.activateAccess,actorId:adminId,plan,coupon});
@@ -109,9 +113,9 @@ async function lockForChange(tx,id,{requirePublished=true,activeStudent=true}={}
     if(activeStudent)student=await requireStudent(tx,before.userId);
     else await repo.lockStudent(tx,before.userId);
   }else if(activeStudent)throw conflict("Student account has been deleted.");
-  const course=requirePublished?await requireCourse(tx,before.courseId):await repo.lockCourse(tx,before.courseId);
+  const course=requirePublished?await requireCourse(tx,before.courseId??before.masterclassId,false,!!before.masterclassId):await repo.lockCourse(tx,before.courseId??before.masterclassId,!!before.masterclassId);
   const row=await repo.findById(tx,id,true);
-  if(!row||row.userId!==before.userId||row.courseId!==before.courseId)throw conflict("Enrollment changed. Retry.");
+  if(!row||row.userId!==before.userId||row.courseId!==before.courseId||row.masterclassId!==before.masterclassId)throw conflict("Enrollment changed. Retry.");
   return {row,course,student};
 }
 // Pending online purchases activate only by verified payment reconciliation.

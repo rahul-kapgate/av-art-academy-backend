@@ -6,7 +6,7 @@ import * as v from "./checkout.validation.js";
 import * as s from "./checkout.service.js";
 const ok=(res,data)=>res.set("Cache-Control","no-store").json({success:true,data});
 const studentLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-7",legacyHeaders:false,keyGenerator:req=>req.user.id,message:{success:false,message:"Too many checkout requests. Try again shortly."}});
-export const createCheckoutHandlers=[authenticate,requireRole("user"),studentLimit,async(req,res)=>ok(res,await s.createCheckout(req.user.id,v.parseId(req.params.courseId),v.parse(v.checkoutInput,req.body??{})))];
+export const createCheckoutHandlers=[authenticate,requireRole("user"),studentLimit,async(req,res)=>ok(res,await s.createCheckout(req.user.id,v.parseId(req.params.courseId??req.params.masterclassId),v.parse(v.checkoutInput,req.body??{}),!!req.params.masterclassId))];
 export const checkoutRoutes=Router();
 checkoutRoutes.use(authenticate,requireRole("user"));
 checkoutRoutes.post("/verify",studentLimit,async(req,res)=>ok(res,await s.verify(req.user.id,v.parse(v.verifyInput,req.body))));

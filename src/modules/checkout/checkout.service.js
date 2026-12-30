@@ -23,7 +23,7 @@ async function getContext(id,userId){
   return data;
 }
 function canOfferCheckout(course,enrollment){
-  if(!enrollment.userId||enrollment.status!=="pending"||course.status!=="published"||course.visibility!=="public")return false;
+  if((course.masterclassId&&course.registrationClosesAt<=new Date())||!enrollment.userId||enrollment.status!=="pending"||course.status!=="published"||course.visibility!=="public")return false;
   try{accessWindow(course,new Date());return true;}catch(error){if(error.statusCode===400)return false;throw error;}
 }
 async function view(id,userId,{includeCheckout=false,awaitingCapture=false}={}){
@@ -32,21 +32,22 @@ async function view(id,userId,{includeCheckout=false,awaitingCapture=false}={}){
   const {status:paymentStatus,...balance}=summarizePayments(order.finalAmountPaise,ledger);
   const status=order.status==="confirmed"?(balance.outstandingPaise>0n?"refunded":"paid"):order.status==="pending"?(awaitingCapture?"awaiting_capture":"pending"):"cancelled";
   return serialize({
-    orderId:order.id,enrollmentId:enrollment.id,courseId:enrollment.courseId,status,orderStatus:order.status,paymentStatus,accessStatus:enrollmentAccessStatus(enrollment),
+    orderId:order.id,enrollmentId:enrollment.id,courseId:enrollment.courseId,masterclassId:enrollment.masterclassId,status,orderStatus:order.status,paymentStatus,accessStatus:enrollmentAccessStatus(enrollment),
     currency:order.currency,listPricePaise:order.listPricePaise,saleDiscountPaise:order.saleDiscountPaise,couponDiscountPaise:order.couponDiscountPaise,couponCode:order.couponCodeSnapshot,finalAmountPaise:order.finalAmountPaise,...balance,
     checkout:includeCheckout&&userId!==undefined&&status==="pending"&&canOfferCheckout(course,enrollment)&&collection?.gatewayOrderId?{key:razorpayConfig().keyId,order_id:collection.gatewayOrderId,amount:Number(order.finalAmountPaise),currency:"INR"}:null,
   });
 }
 // A local price snapshot + enrollment + payment intent are committed before
 // contacting Razorpay. All local enrollment writers lock student/course first.
-async function prepare(userId,courseId,input){
+async function prepare(userId,courseId,input,mc=false){
   let access=null;
   const result=await db.transaction(async tx=>{
     const user=await enroll.lockStudent(tx,userId);
     if(!user||user.accountStatus!=="active"||user.role!=="user")throw new AppError("Active student not found.",404);
-    const course=await enroll.lockCourse(tx,courseId);
+    const course=await enroll.lockCourse(tx,courseId,mc);
+    if(mc&&course&&course.registrationClosesAt<=new Date())throw conflict("Registration closed.");
     if(!course)throw new AppError("Course not found.",404);
-    let entitlement=await enroll.findByPair(tx,userId,courseId,true);
+    let entitlement=await enroll.findByPair(tx,userId,courseId,true,mc);
     if(entitlement){
       if(entitlement.source!=="purchase")throw conflict("An enrollment already exists. Contact support.");
       const existing=await repo.pendingOrder(tx,entitlement.id)||await repo.confirmedOrder(tx,entitlement.id);
@@ -58,7 +59,7 @@ async function prepare(userId,courseId,input){
       return existing;
     }
     if(course.status!=="published"||course.visibility!=="public")throw new AppError("Published public course not found.",404);
-    const coupon=input.couponCode?await eligibleCoupon(tx,{code:input.couponCode,userId,courseId}):null;
+    const coupon=input.couponCode?await eligibleCoupon(tx,{code:input.couponCode,userId,courseId,mc}):null;
     const now=new Date(),window=accessWindow(course,now);
     const quote=quoteEnrollment({course,source:"purchase",coupon,now});
     const zero=quote.finalAmountPaise===0n;
@@ -66,7 +67,7 @@ async function prepare(userId,courseId,input){
       razorpayConfig();
       if(quote.finalAmountPaise<100n)throw bad("Online payable amount must be at least ₹1. Contact support.");
     }
-    entitlement=await enroll.createEnrollment(tx,{userId,courseId,source:"purchase",status:zero?"active":"pending",enrolledAt:now,...(zero?window:{startsAt:null,expiresAt:null})});
+    entitlement=await enroll.createEnrollment(tx,{userId,...(mc?{masterclassId:courseId}:{courseId}),source:"purchase",status:zero?"active":"pending",enrolledAt:now,...(zero?window:{startsAt:null,expiresAt:null})});
     const order=await enroll.createOrder(tx,{...quote,enrollmentId:entitlement.id,environment:paymentEnvironment(),status:zero?"confirmed":"pending",confirmedAt:zero?now:null});
     if(coupon){
       if(zero)await redeemConfirmed(tx,coupon.id,order.id,now);
@@ -106,8 +107,8 @@ async function ensureGateway(id){
     return remote.id;
   });
 }
-export async function createCheckout(userId,courseId,input){
-  const order=await prepare(userId,courseId,input);
+export async function createCheckout(userId,courseId,input,mc=false){
+  const order=await prepare(userId,courseId,input,mc);
   if(order.status==="confirmed")return view(order.id,userId);
   razorpayConfig();
   await ensureGateway(order.id);
@@ -148,7 +149,7 @@ async function settle(id,state){
     // Same lock order as enrollment management; capture never overrides an
     // explicit admin revocation or resurrects a deleted/inactive account.
     const user=before.enrollment.userId?await enroll.lockStudent(tx,before.enrollment.userId):null;
-    const course=await enroll.lockCourse(tx,before.enrollment.courseId);
+    const course=await enroll.lockCourse(tx,before.enrollment.courseId??before.enrollment.masterclassId,!!before.enrollment.masterclassId);
     const entitlement=await enroll.findById(tx,before.enrollment.id,true);
     const order=await repo.findOrder(tx,id,true);
     const local=await repo.collection(tx,id);

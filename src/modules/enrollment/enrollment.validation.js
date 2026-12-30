@@ -13,14 +13,14 @@ export const studentSearch=z.strictObject({...pagination,search:z.string().trim(
 export const installmentInput=z.strictObject({amountPaise:z.string().regex(/^\d{1,13}$/),dueDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)});
 export const installmentPlan=z.array(installmentInput).min(2).max(120);
 export const manualCreate=z.strictObject({
-  userId:uuid,courseId:uuid,
+  userId:uuid,courseId:uuid.optional(),masterclassId:uuid.optional(),
   agreedPricePaise:z.string().regex(/^\d{1,13}$/).optional(),
   negotiationReason:z.string().trim().min(1).max(1000).optional(),
   activateAccess:z.boolean(),
   installments:installmentPlan.optional(),
   couponCode:couponCode.optional(),
   allowCouponStack:z.boolean().optional(),
-});
+}).refine(v=>Boolean(v.courseId)!==Boolean(v.masterclassId),"Choose exactly one course or masterclass.");
 export const emptyBody=z.strictObject({});
 export const revokeInput=z.strictObject({reason:z.string().trim().min(1).max(1000)});
 export const extendInput=z.strictObject({expiresAt:z.string().datetime({offset:true})});

@@ -1,3 +1,4 @@
+import {masterclasses} from "../../db/schema.js";
 import {and,asc,count,desc,eq,inArray,or,ilike,sql} from "drizzle-orm";
 import {db} from "../../config/database.js";
 import {coupons,couponCourses,couponRedemptions as redemptions,enrollmentOrders as orders,courseEnrollments as enrollments,courses,users} from "../../db/schema.js";
@@ -10,7 +11,7 @@ export const getCourseIds=async(client,id)=>(await client.select({id:couponCours
 // Acquire course locks before the coupon lock, consistent with enrollment.
 export async function lockCourses(tx,ids){
   if(!ids.length)return [];
-  return tx.select({id:courses.id}).from(courses).where(inArray(courses.id,ids)).orderBy(asc(courses.id)).for("key share");
+  return tx.select({id:sql`coalesce(${courses.id},${masterclasses.id})`}).from(courses).where(inArray(courses.id,ids)).orderBy(asc(courses.id)).for("key share");
 }
 export async function insertCoupon(tx,values){return (await tx.insert(coupons).values(values).returning())[0];}
 export async function updateCoupon(tx,id,values){return (await tx.update(coupons).set({...values,updatedAt:new Date()}).where(eq(coupons.id,id)).returning())[0];}
@@ -64,8 +65,8 @@ export async function listCoupons(query,now){
 export async function listUsage(id,query,environment,now){
   const effective=sql`case when ${redemptions.status}='reserved' and ${redemptions.reservedUntil}<=${now.toISOString()}::timestamptz then 'expired' else ${redemptions.status} end`;
   const where=and(eq(redemptions.couponId,id),eq(orders.environment,environment),query.status?sql`${effective}=${query.status}`:undefined);
-  const base=fields=>db.select(fields).from(redemptions).innerJoin(orders,eq(orders.id,redemptions.orderId)).innerJoin(enrollments,eq(enrollments.id,orders.enrollmentId)).innerJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(users,eq(users.id,enrollments.userId)).where(where);
+  const base=fields=>db.select(fields).from(redemptions).innerJoin(orders,eq(orders.id,redemptions.orderId)).innerJoin(enrollments,eq(enrollments.id,orders.enrollmentId)).leftJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,enrollments.masterclassId)).leftJoin(users,eq(users.id,enrollments.userId)).where(where);
   const [total]=await base({total:count()});
-  const rows=await base({redemption:redemptions,effectiveStatus:effective,order:{id:orders.id,finalAmountPaise:orders.finalAmountPaise,couponDiscountPaise:orders.couponDiscountPaise,status:orders.status},course:{id:courses.id,title:courses.title},student:{id:users.id,name:users.name,email:users.email}}).orderBy(desc(redemptions.createdAt),asc(redemptions.id)).limit(query.limit).offset((query.page-1)*query.limit);
+  const rows=await base({redemption:redemptions,effectiveStatus:effective,order:{id:orders.id,finalAmountPaise:orders.finalAmountPaise,couponDiscountPaise:orders.couponDiscountPaise,status:orders.status},course:{id:sql`coalesce(${courses.id},${masterclasses.id})`,title:sql`coalesce(${courses.title},${masterclasses.title})`},student:{id:users.id,name:users.name,email:users.email}}).orderBy(desc(redemptions.createdAt),asc(redemptions.id)).limit(query.limit).offset((query.page-1)*query.limit);
   return {redemptions:rows,pagination:pagination(query,total.total)};
 }

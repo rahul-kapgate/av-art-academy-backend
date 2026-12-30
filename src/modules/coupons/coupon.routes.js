@@ -20,5 +20,5 @@ adminCouponRoutes.get("/:id/redemptions",async(req,res)=>ok(res,await s.history(
 const previewLimit=rateLimit({windowMs:60_000,limit:30,keyGenerator:req=>req.user.id,standardHeaders:"draft-7",legacyHeaders:false,message:{success:false,message:"Too many coupon validation attempts. Try again shortly."}});
 export const studentCouponHandlers=[authenticate,requireRole("user"),previewLimit,async(req,res)=>{
   const input=v.parse(v.studentPreview,req.body);
-  return ok(res,await s.preview({...input,userId:req.user.id,courseId:v.parseId(req.params.courseId)},"purchase"));
+  return ok(res,await s.preview({...input,userId:req.user.id,[req.params.masterclassId?"masterclassId":"courseId"]:v.parseId(req.params.courseId??req.params.masterclassId)},"purchase"));
 }];
