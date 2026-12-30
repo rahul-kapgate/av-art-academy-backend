@@ -29,7 +29,7 @@ const form = z.strictObject({
   isFree: z.boolean(), priceAmount: money, salePriceAmount: money.nullable().optional(),
   startsAt: date, endsAt: date, registrationClosesAt: date.optional(),
   meetingProvider: z.enum(["google_meet", "zoom", "custom"]).nullable().optional(),
-  meetingUrl: privateUrl.nullable().optional(), recordingUrl: privateUrl.nullable().optional(),
+  meetingUrl: privateUrl.nullable().optional(),  slidesUrl: privateUrl.nullable().optional(), recordingUrl: privateUrl.nullable().optional(),
   accessEndAt: date.nullable().optional(),
 });
 export const createInput = form;

@@ -1,0 +1,1 @@
+ALTER TABLE "masterclasses" ADD COLUMN "slides_url" text;

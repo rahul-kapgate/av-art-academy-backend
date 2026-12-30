@@ -1,3 +1,5 @@
+import {eq,and,inArray} from "drizzle-orm";
+import {courseEnrollments as e} from "../../db/schema.js";
 import AppError from "../../utils/AppError.js";
 import { createMasterclassRepository } from "./masterclass.repository.js";
 import { makeSlug, validateConfiguration, validatePublish, sessionState } from "./masterclass.validation.js";
@@ -73,8 +75,9 @@ export function createMasterclassService(db, uploadImage, clock = () => new Date
         if (row.status === "cancelled") return view(row);
         const now = clock();
         if (row.status !== "published" || now >= row.endsAt) throw conflict("Only an upcoming or live published masterclass can be cancelled.");
-        // Payment/refund orchestration belongs to the enrollment integration phase.
-        if (await repo.enrollmentCount(id, tx)) throw conflict("This masterclass has enrollments. Contact support before cancellation.");
+        // Same transaction as the status transition. Payments remain for reconciliation/refunds.
+        await tx.update(e).set({status:"revoked",revokedAt:now,updatedAt:now,revocationReason:"Masterclass cancelled"})
+          .where(and(eq(e.masterclassId,id),inArray(e.status,["active","pending"])));
         return view(await repo.update(tx, id, { status: "cancelled", cancelledAt: now }));
       });
     },

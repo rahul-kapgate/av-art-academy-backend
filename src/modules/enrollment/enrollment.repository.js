@@ -1,34 +1,35 @@
+import {masterclasses} from "../../db/schema.js";
 import {and,asc,count,desc,eq,ilike,inArray,or,sql} from "drizzle-orm";
 import {db} from "../../config/database.js";
 import {courses,courseDetails,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments,installments} from "../../db/schema.js";
 
-const courseSummary={id:courses.id,title:courses.title,slug:courses.slug,status:courses.status,thumbnailUrl:courses.thumbnailUrl,isFree:courses.isFree};
+const courseSummary={id:sql`coalesce(${courses.id},${masterclasses.id})`,title:sql`coalesce(${courses.title},${masterclasses.title})`,slug:sql`coalesce(${courses.slug},${masterclasses.slug})`,status:sql`coalesce(${courses.status},${masterclasses.status})`,thumbnailUrl:sql`coalesce(${courses.thumbnailUrl},${masterclasses.thumbnailUrl})`,isFree:sql`coalesce(${courses.isFree},${masterclasses.isFree})`};
 const studentSummary={id:users.id,name:users.name,email:users.email,accountStatus:users.accountStatus};
 const fields={enrollment:enrollments,course:courseSummary,student:studentSummary};
 const state=now=>sql`case when ${enrollments.userId} is null or ${enrollments.status}='revoked' then 'revoked'
   when ${enrollments.status}<>'active' or ${enrollments.startsAt} is null or ${enrollments.startsAt} > ${now.toISOString()}::timestamptz then 'pending'
   when ${enrollments.expiresAt} is not null and ${enrollments.expiresAt} <= ${now.toISOString()}::timestamptz then 'expired'
   else 'active' end`;
-const base=client=>client.select(fields).from(enrollments).innerJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(users,eq(users.id,enrollments.userId));
+const base=client=>client.select(fields).from(enrollments).leftJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,enrollments.masterclassId)).leftJoin(users,eq(users.id,enrollments.userId));
 function conditions(query,now,ownerId) {
-  return and(ownerId?eq(enrollments.userId,ownerId):undefined,
+  return and(ownerId?sql`${enrollments.courseId} is not null`:undefined,ownerId?eq(enrollments.userId,ownerId):undefined,
     query.userId?eq(enrollments.userId,query.userId):undefined,
     query.courseId?eq(enrollments.courseId,query.courseId):undefined,
     query.source?eq(enrollments.source,query.source):undefined,
     query.status?sql`${state(now)}=${query.status}`:undefined,
-    query.search?or(ilike(users.name,`%${query.search}%`),ilike(users.email,`%${query.search}%`),ilike(courses.title,`%${query.search}%`)):undefined);
+    query.search?or(ilike(users.name,`%${query.search}%`),ilike(users.email,`%${query.search}%`),ilike(masterclasses.title,`%${query.search}%`),ilike(courses.title,`%${query.search}%`)):undefined);
 }
 export async function list(query,now,ownerId) {
   const where=conditions(query,now,ownerId);
-  const [total]=await db.select({total:count()}).from(enrollments).innerJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(users,eq(users.id,enrollments.userId)).where(where);
+  const [total]=await db.select({total:count()}).from(enrollments).leftJoin(courses,eq(courses.id,enrollments.courseId)).leftJoin(masterclasses,eq(masterclasses.id,enrollments.masterclassId)).leftJoin(users,eq(users.id,enrollments.userId)).where(where);
   const rows=await base(db).where(where).orderBy(desc(enrollments.enrolledAt),asc(enrollments.id)).limit(query.limit).offset((query.page-1)*query.limit);
   return {rows,pagination:{page:query.page,limit:query.limit,total:total.total,totalPages:Math.ceil(total.total/query.limit)}};
 }
 export async function details(client,id,ownerId){
   return (await base(client).where(and(eq(enrollments.id,id),ownerId?eq(enrollments.userId,ownerId):undefined)))[0];
 }
-export async function findByPair(client,userId,courseId,lock=false){
-  const query=client.select().from(enrollments).where(and(eq(enrollments.userId,userId),eq(enrollments.courseId,courseId)));
+export async function findByPair(client,userId,courseId,lock=false,mc=false){
+  const query=client.select().from(enrollments).where(and(eq(enrollments.userId,userId),eq(mc?enrollments.masterclassId:enrollments.courseId,courseId)));
   return (await(lock?query.for("update"):query))[0];
 }
 export async function findById(client,id,lock=false){
@@ -39,7 +40,13 @@ export async function lockStudent(client,id){
   const [row]=await client.select({id:users.id,name:users.name,email:users.email,accountStatus:users.accountStatus,role:roles.slug}).from(users).innerJoin(roles,eq(roles.id,users.roleId)).where(eq(users.id,id)).for("update",{of:users});
   return row;
 }
-export async function lockCourse(client,id){return (await client.select().from(courses).where(eq(courses.id,id)).for("update"))[0];}
+export function asProduct(row){
+  if(!row)return undefined;
+  return {...row,masterclassId:row.id,visibility:"public",accessType:row.accessEndAt?"fixed_date":"lifetime"};
+}
+export async function lockCourse(client,id,mc=false){
+  if(mc)return asProduct((await client.select().from(masterclasses).where(eq(masterclasses.id,id)).for("update"))[0]);
+  return (await client.select().from(courses).where(eq(courses.id,id)).for("update"))[0];}
 export async function createEnrollment(tx,input){return (await tx.insert(enrollments).values(input).returning())[0];}
 export async function createOrder(tx,input){return (await tx.insert(orders).values(input).returning())[0];}
 export async function updateEnrollment(tx,id,input){return (await tx.update(enrollments).set({...input,updatedAt:new Date()}).where(eq(enrollments.id,id)).returning())[0];}

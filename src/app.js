@@ -13,6 +13,7 @@ import { env } from "./config/env.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import {sessions} from "./modules/masterclass/student.routes.js";
 import courseRoute from "./routes/course.route.js";
 import {studentEnrollmentRoutes} from "./modules/enrollment/enrollment.routes.js";
 import {checkoutRoutes,razorpayWebhook} from "./modules/checkout/checkout.routes.js";
@@ -148,6 +149,7 @@ app.get("/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
+app.use("/api/v1/masterclasses",sessions);
 app.use("/api/v1/blogs", publicBlogRoutes);
 app.use("/api/v1/me/profile",profileRoutes);
 app.use("/api/v1/me/security",securityRoutes);

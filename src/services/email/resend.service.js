@@ -58,14 +58,14 @@ export const sendAccountDeletionCancelledEmail = ({ email, name, id }) => sendEm
 export const sendCourseAccessEmail = ({ student, course, enrollment }) => sendEmail({
   type: "course-access", id: enrollment.id, to: student.email, attempts: BACKGROUND_ATTEMPTS,
   template: courseAccessTemplate({
-    name: student.name, courseTitle: course.title, courseSlug: course.slug, expiresAt: enrollment.expiresAt,
+    name: student.name, courseTitle: course.title, courseSlug: course.masterclassId ? null : course.slug, expiresAt: enrollment.expiresAt,
   }),
 });
 
 export const sendPaymentConfirmedEmail = ({ student, course, order, accessActive }) => sendEmail({
   type: "payment-confirmed", id: order.id, to: student.email, attempts: BACKGROUND_ATTEMPTS,
   template: paymentConfirmedTemplate({
-    name: student.name, courseTitle: course.title, courseSlug: course.slug,
+    name: student.name, courseTitle: course.title, courseSlug: course.masterclassId ? null : course.slug,
     amountPaise: order.finalAmountPaise, orderId: order.id, accessActive,
   }),
 });

@@ -542,6 +542,7 @@ export const masterclasses = pgTable("masterclasses", {
   meetingProvider: varchar("meeting_provider",{length:20}),
   meetingUrl: text("meeting_url"),
   recordingUrl: text("recording_url"),
+  slidesUrl: text("slides_url"),
   accessEndAt: timestamp("access_end_at",{withTimezone:true,mode:"date"}),
   status: varchar({length:20}).default("draft").notNull(),
   createdBy: uuid("created_by"),
@@ -572,6 +573,8 @@ export const courseEnrollments = pgTable("course_enrollments", {
   userId: uuid("user_id"),
   courseId: uuid("course_id"),
   masterclassId: uuid("masterclass_id"),
+  reminderSentAt: timestamp("reminder_sent_at",{withTimezone:true,mode:"date"}),
+  cancellationSentAt: timestamp("cancellation_sent_at",{withTimezone:true,mode:"date"}),
   source: varchar({length:20}).notNull(),
   status: varchar({length:20}).default("pending").notNull(),
   enrolledAt: timestamp("enrolled_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
@@ -716,7 +719,7 @@ export const coupons = pgTable("coupons", {
   unique("coupon_code_unique").on(t.code),
   check("coupon_code_check",sql`code ~ '^[A-Z0-9][A-Z0-9_-]{0,49}$'`),
   check("coupon_discount_check",sql`(discount_type = 'percentage' AND percentage_bps IS NOT NULL AND percentage_bps BETWEEN 1 AND 10000 AND fixed_discount_paise IS NULL AND (max_discount_paise IS NULL OR max_discount_paise BETWEEN 1 AND 9000000000000)) OR (discount_type = 'fixed' AND fixed_discount_paise IS NOT NULL AND fixed_discount_paise BETWEEN 1 AND 9000000000000 AND percentage_bps IS NULL AND max_discount_paise IS NULL)`),
-  check("coupon_rules_check",sql`scope IN ('all_courses','selected_courses') AND min_purchase_paise BETWEEN 0 AND 9000000000000 AND per_user_limit > 0 AND (total_usage_limit IS NULL OR total_usage_limit > 0) AND (valid_until IS NULL OR valid_until > valid_from)`),
+  check("coupon_rules_check",sql`scope IN ('all_courses','selected_courses','all_masterclasses') AND min_purchase_paise BETWEEN 0 AND 9000000000000 AND per_user_limit > 0 AND (total_usage_limit IS NULL OR total_usage_limit > 0) AND (valid_until IS NULL OR valid_until > valid_from)`),
 ]).enableRLS();
 
 // Explicit mapping maintains referential integrity for selected-course coupons.

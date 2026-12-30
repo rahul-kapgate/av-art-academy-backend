@@ -13,7 +13,7 @@ const fields={
   fixedDiscountPaise:amount.nullable().optional(),
   maxDiscountPaise:amount.nullable().optional(),
   minPurchasePaise:amount.optional(),
-  scope:z.enum(["all_courses","selected_courses"]).optional(),
+  scope:z.enum(["all_courses","selected_courses","all_masterclasses"]).optional(),
   courseIds:z.array(uuid).max(500).refine(ids=>new Set(ids).size===ids.length,"Duplicate course IDs.").optional(),
   totalUsageLimit:limit.nullable().optional(),
   perUserLimit:limit.optional(),
@@ -28,4 +28,4 @@ const pages={page:z.coerce.number().int().min(1).max(100000).default(1),limit:z.
 export const listQuery=z.strictObject({...pages,search:z.string().trim().max(180).default(""),status:z.enum(["active","inactive","scheduled","expired"]).optional(),courseId:uuid.optional()});
 export const usageQuery=z.strictObject({...pages,status:z.enum(["reserved","redeemed","released","expired"]).optional()});
 export const studentPreview=z.strictObject({couponCode});
-export const adminPreview=z.strictObject({userId:uuid,courseId:uuid,couponCode,agreedPricePaise:amount.optional(),negotiationReason:z.string().trim().min(1).max(1000).optional(),allowCouponStack:z.boolean().optional()});
+export const adminPreview=z.strictObject({userId:uuid,courseId:uuid.optional(),masterclassId:uuid.optional(),couponCode,agreedPricePaise:amount.optional(),negotiationReason:z.string().trim().min(1).max(1000).optional(),allowCouponStack:z.boolean().optional()}).refine(v=>Boolean(v.courseId)!==Boolean(v.masterclassId),"Choose exactly one course or masterclass.");

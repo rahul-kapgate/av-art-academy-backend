@@ -155,6 +155,27 @@
       "when": 1798546017123,
       "tag": "0021_masterclass_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798565407708,
+      "tag": "0022_masterclass_coupons",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798565528804,
+      "tag": "0023_masterclass_slides",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798565606065,
+      "tag": "0024_masterclass_notifications",
+      "breakpoints": true
     }
   ]
 }
