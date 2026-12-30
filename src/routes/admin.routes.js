@@ -37,7 +37,9 @@ import { adminBlogRoutes } from "../modules/blog/blog.routes.js";
 
 import masterclassRoutes from "../modules/masterclass/masterclass.routes.js";
 
+import { adminStoreRoutes } from "../modules/store/store.routes.js";
 const router = Router();
+router.use("/affiliate-products", adminStoreRoutes);
 router.use("/masterclasses", masterclassRoutes);
 router.use("/blogs", adminBlogRoutes);
 router.use("/dashboard", dashboardRoutes);

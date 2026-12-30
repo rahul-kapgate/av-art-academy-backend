@@ -110,6 +110,26 @@ tags:
     description: Published articles and categories
 
 paths:
+  /api/v1/affiliate-products:
+    $ref: "./paths/store/public-list.yaml"
+  /api/v1/affiliate-products/categories:
+    $ref: "./paths/store/public-categories.yaml"
+  /api/v1/affiliate-products/{id}:
+    $ref: "./paths/store/public-detail.yaml"
+  /api/v1/affiliate-products/{id}/click:
+    $ref: "./paths/store/public-click.yaml"
+  /api/v1/admin/affiliate-products:
+    $ref: "./paths/store/admin-list.yaml"
+  /api/v1/admin/affiliate-products/analytics:
+    $ref: "./paths/store/admin-analytics.yaml"
+  /api/v1/admin/affiliate-products/categories:
+    $ref: "./paths/store/admin-categories.yaml"
+  /api/v1/admin/affiliate-products/categories/{id}:
+    $ref: "./paths/store/admin-category.yaml"
+  /api/v1/admin/affiliate-products/{id}:
+    $ref: "./paths/store/admin-product.yaml"
+  /api/v1/admin/affiliate-products/{id}/image:
+    $ref: "./paths/store/admin-image.yaml"
   /api/v1/admin/masterclasses:
     $ref: "./paths/masterclasses/admin-list.yaml"
   /api/v1/admin/masterclasses/{id}:

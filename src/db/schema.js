@@ -1204,3 +1204,41 @@ export const assessment_evaluation_scores=pgTable("assessment_evaluation_scores"
   criterion_id:uuid().references(()=>assessment_criteria.id).notNull(),
   score:integer().notNull(),
 },t=>[check("assessment_evaluation_scores_valid",sql`score>=0`),unique().on(t.evaluation_id,t.criterion_id),]).enableRLS();
+
+// Public affiliate catalogue; no inventory, checkout or student enrollment.
+export const affiliateProductCategories = pgTable("affiliate_product_categories", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  name: varchar({ length: 100 }).notNull(),
+  slug: varchar({ length: 100 }).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, t => [
+  unique("affiliate_categories_slug_unique").on(t.slug),
+  index("affiliate_categories_catalog_idx").on(t.isActive, t.sortOrder, t.name),
+  check("affiliate_categories_valid", sql`length(btrim(name)) > 0 AND slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND sort_order >= 0`),
+]).enableRLS();
+
+export const affiliateProducts = pgTable("affiliate_products", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  categoryId: uuid("category_id").notNull().references(() => affiliateProductCategories.id, { onDelete: "restrict" }),
+  name: varchar({ length: 150 }).notNull(),
+  description: varchar({ length: 2000 }).default("").notNull(),
+  affiliateUrl: varchar("affiliate_url", { length: 2048 }).notNull(),
+  platform: varchar({ length: 80 }).notNull(),
+  imageUrl: text("image_url"),
+  imagekitFileId: text("imagekit_file_id"),
+  isActive: boolean("is_active").default(false).notNull(),
+  isFeatured: boolean("is_featured").default(false).notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  clickCount: bigint("click_count", { mode: "bigint" }).default(sql`0`).notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, t => [
+  index("affiliate_products_category_idx").on(t.categoryId),
+  index("affiliate_products_catalog_idx").on(t.isActive, t.isFeatured.desc(), t.sortOrder, t.createdAt.desc(), t.id),
+  check("affiliate_products_valid", sql`length(btrim(name)) > 0 AND length(btrim(platform)) > 0 AND affiliate_url ~* '^https://' AND sort_order >= 0 AND click_count >= 0`),
+  check("affiliate_products_image_check", sql`(image_url IS NULL) = (imagekit_file_id IS NULL) AND (NOT is_active OR image_url IS NOT NULL)`),
+]).enableRLS();

@@ -28,6 +28,7 @@ import { pyqAttemptRoutes } from "./modules/pyq/attempts/attempt.routes.js";
 import { mockAttemptRoutes } from "./modules/mock-test/attempts/attempt.routes.js";
 import { studentLiveRoutes } from "./modules/live-test/student/student-live.routes.js";
 import { publicBlogRoutes } from "./modules/blog/blog.routes.js";
+import { publicStoreRoutes } from "./modules/store/store.routes.js";
 const app = express();
 
 // Rate limits need the visitor's IP, not the proxy's shared IP.
@@ -154,6 +155,7 @@ app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/courses", courseRoute);
 app.use("/api/v1/masterclasses",sessions);
 app.use("/api/v1/blogs", publicBlogRoutes);
+app.use("/api/v1/affiliate-products", publicStoreRoutes);
 app.use("/api/v1/me/profile",profileRoutes);
 app.use("/api/v1/me/security",securityRoutes);
 app.use("/api/v1/me/payments",studentPaymentRoutes);
