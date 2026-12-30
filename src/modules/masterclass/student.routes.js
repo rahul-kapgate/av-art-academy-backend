@@ -51,8 +51,10 @@ function owned(userId,id){
 }
 sessions.get("/mine",authenticate,requireRole("user"),async(req,res)=>{
   const rows=await owned(req.user.id);
+  const now=new Date();
   res.set("Cache-Control","private, no-store").json({success:true,data:{
-    masterclasses:rows.map(({row,enrollment})=>studentView(row,enrollment))
+    serverTime:now.toISOString(),
+    masterclasses:rows.map(({row,enrollment})=>studentView(row,enrollment,now))
   }});
 });
 sessions.get("/:id/access/:action",authenticate,requireRole("user"),async(req,res)=>{
