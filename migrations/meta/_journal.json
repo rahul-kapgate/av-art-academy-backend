@@ -183,6 +183,13 @@
       "when": 1798594374443,
       "tag": "0025_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798631382143,
+      "tag": "0026_affiliate_store",
+      "breakpoints": true
     }
   ]
 }
