@@ -1,97 +1,243 @@
 import "dotenv/config";
 
 const requiredEnv = [
+  // Application
+  "NODE_ENV",
+  "PORT",
+  "SITE_URL",
+  "TRUST_PROXY_HOPS",
+  "FRONTEND_URLS",
+
+  // Database and JWT
   "DATABASE_URL",
   "JWT_SECRET",
+
+  // Resend
   "RESEND_API_KEY",
   "RESEND_FROM_EMAIL",
+
+  // OTP
   "OTP_HMAC_SECRET",
+  "OTP_EXPIRY_MINUTES",
+  "PENDING_USER_EXPIRY_MINUTES",
+  "OTP_MAX_ATTEMPTS",
+  "OTP_RESEND_COOLDOWN_SECONDS",
+  "REGISTRATION_OTP_MAX_PER_HOUR",
+
+  // Password reset
+  "PASSWORD_RESET_TOKEN_EXPIRY_MINUTES",
+  "PASSWORD_RESET_MAX_PER_HOUR",
+
+  // Authentication
+  "ACCESS_TOKEN_EXPIRY_MINUTES",
+  "SESSION_EXPIRY_DAYS",
+  "REFRESH_COOKIE_NAME",
+  "REFRESH_COOKIE_SAME_SITE",
+
+  // Google OAuth
   "GOOGLE_WEB_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
+
+  // ImageKit
   "IMAGEKIT_PRIVATE_KEY",
   "IMAGEKIT_PUBLIC_KEY",
   "IMAGEKIT_URL_ENDPOINT",
+
+  // Account deletion
+  "ACCOUNT_DELETION_RECOVERY_DAYS",
+
+  // Storage
+  "STORAGE_PROVIDER",
+  "STORAGE_ENDPOINT",
+  "STORAGE_REGION",
+  "STORAGE_ACCESS_KEY_ID",
+  "STORAGE_SECRET_ACCESS_KEY",
+  "STORAGE_BUCKET",
+  "STORAGE_FORCE_PATH_STYLE",
 ];
 
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
+const getRequired = (key) => {
+  const value = process.env[key]?.trim();
+
+  if (!value) {
     throw new Error(`Missing required environment variable: ${key}`);
   }
-}
 
-const getPositiveInteger = (key, fallback) => {
-  const value = Number(process.env[key] ?? fallback);
+  return value;
+};
 
-  if (!Number.isInteger(value) || value <= 0) {
+const getPositiveInteger = (key) => {
+  const value = Number(getRequired(key));
+
+  if (!Number.isSafeInteger(value) || value <= 0) {
     throw new Error(`${key} must be a positive integer`);
   }
 
   return value;
 };
 
+const getBoolean = (key) => {
+  const value = getRequired(key);
+
+  if (value !== "true" && value !== "false") {
+    throw new Error(`${key} must be true or false`);
+  }
+
+  return value === "true";
+};
+
+const getEnum = (key, allowedValues) => {
+  const value = getRequired(key);
+
+  if (!allowedValues.includes(value)) {
+    throw new Error(`${key} must be one of: ${allowedValues.join(", ")}`);
+  }
+
+  return value;
+};
+
+const getHttpsUrl = (key) => {
+  const value = getRequired(key);
+
+  let url;
+
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${key} must be a valid URL`);
+  }
+
+  if (url.protocol !== "https:" || !url.hostname) {
+    throw new Error(`${key} must be a valid HTTPS URL`);
+  }
+
+  return value;
+};
+
+// Validate all required variables
+for (const key of requiredEnv) {
+  getRequired(key);
+}
+
+// Application environment
+const nodeEnv = getEnum("NODE_ENV", ["development", "test", "production"]);
+
+// Select Razorpay credentials based on environment
+const razorpayEnvironment = nodeEnv === "production" ? "live" : "test";
+
+const razorpayPrefix = `RAZORPAY_${razorpayEnvironment.toUpperCase()}`;
+
+const razorpayKeyId = getRequired(`${razorpayPrefix}_KEY_ID`);
+
+const razorpayKeySecret = getRequired(`${razorpayPrefix}_KEY_SECRET`);
+
+const razorpayWebhookSecret = getRequired(`${razorpayPrefix}_WEBHOOK_SECRET`);
+
+if (!razorpayKeyId.startsWith(`rzp_${razorpayEnvironment}_`)) {
+  throw new Error(
+    `Invalid Razorpay Key ID for ${razorpayEnvironment} environment`,
+  );
+}
+
 export const env = {
-  nodeEnv: process.env.NODE_ENV || "development",
+  // Application
+  nodeEnv,
 
-  port: Number(process.env.PORT) || 5000,
+  port: getPositiveInteger("PORT"),
 
-  // Proxies in front of this server that append to X-Forwarded-For.
-  // Website requests: Vercel -> server proxy = 2.
-  trustProxyHops: getPositiveInteger("TRUST_PROXY_HOPS", 2),
+  trustProxyHops: getPositiveInteger("TRUST_PROXY_HOPS"),
 
-  // Public website, used for links inside emails.
-  siteUrl: (process.env.SITE_URL || "https://www.avartacademy.in").replace(/\/+$/, ""),
+  siteUrl: getRequired("SITE_URL").replace(/\/+$/, ""),
 
-  databaseUrl: process.env.DATABASE_URL,
+  frontendUrls: getRequired("FRONTEND_URLS")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
 
-  jwtSecret: process.env.JWT_SECRET,
+  // Database
+  databaseUrl: getRequired("DATABASE_URL"),
 
-  resendApiKey: process.env.RESEND_API_KEY,
+  // JWT
+  jwtSecret: getRequired("JWT_SECRET"),
 
-  resendFromEmail: process.env.RESEND_FROM_EMAIL,
+  // Resend
+  resendApiKey: getRequired("RESEND_API_KEY"),
 
-  otpHmacSecret: process.env.OTP_HMAC_SECRET,
+  resendFromEmail: getRequired("RESEND_FROM_EMAIL"),
 
-  otpExpiryMinutes: getPositiveInteger("OTP_EXPIRY_MINUTES", 10),
+  // OTP
+  otpHmacSecret: getRequired("OTP_HMAC_SECRET"),
 
-  pendingUserExpiryMinutes: getPositiveInteger(
-    "PENDING_USER_EXPIRY_MINUTES",
-    30,
+  otpExpiryMinutes: getPositiveInteger("OTP_EXPIRY_MINUTES"),
+
+  pendingUserExpiryMinutes: getPositiveInteger("PENDING_USER_EXPIRY_MINUTES"),
+
+  otpMaxAttempts: getPositiveInteger("OTP_MAX_ATTEMPTS"),
+
+  otpResendCooldownSeconds: getPositiveInteger("OTP_RESEND_COOLDOWN_SECONDS"),
+
+  registrationOtpMaxPerHour: getPositiveInteger(
+    "REGISTRATION_OTP_MAX_PER_HOUR",
   ),
 
-  accountDeletionRecoveryDays: getPositiveInteger("ACCOUNT_DELETION_RECOVERY_DAYS", 30),
-
-  otpMaxAttempts: getPositiveInteger("OTP_MAX_ATTEMPTS", 5),
-
-  otpResendCooldownSeconds: getPositiveInteger(
-    "OTP_RESEND_COOLDOWN_SECONDS",
-    60,
+  // Password reset
+  passwordResetTokenExpiryMinutes: getPositiveInteger(
+    "PASSWORD_RESET_TOKEN_EXPIRY_MINUTES",
   ),
 
-  registrationOtpMaxPerHour: getPositiveInteger("REGISTRATION_OTP_MAX_PER_HOUR", 5),
+  passwordResetMaxPerHour: getPositiveInteger("PASSWORD_RESET_MAX_PER_HOUR"),
 
-  passwordResetTokenExpiryMinutes: Number(
-    process.env.PASSWORD_RESET_TOKEN_EXPIRY_MINUTES || 15,
+  // Authentication
+  accessTokenExpiryMinutes: getPositiveInteger("ACCESS_TOKEN_EXPIRY_MINUTES"),
+
+  sessionExpiryDays: getPositiveInteger("SESSION_EXPIRY_DAYS"),
+
+  refreshCookieName: getRequired("REFRESH_COOKIE_NAME"),
+
+  refreshCookieSameSite: getEnum("REFRESH_COOKIE_SAME_SITE", [
+    "lax",
+    "strict",
+    "none",
+  ]),
+
+  // Google OAuth
+  googleWebClientId: getRequired("GOOGLE_WEB_CLIENT_ID"),
+
+  googleClientSecret: getRequired("GOOGLE_CLIENT_SECRET"),
+
+  // ImageKit
+  imagekitPrivateKey: getRequired("IMAGEKIT_PRIVATE_KEY"),
+
+  imagekitPublicKey: getRequired("IMAGEKIT_PUBLIC_KEY"),
+
+  imagekitUrlEndpoint: getHttpsUrl("IMAGEKIT_URL_ENDPOINT"),
+
+  // Account deletion
+  accountDeletionRecoveryDays: getPositiveInteger(
+    "ACCOUNT_DELETION_RECOVERY_DAYS",
   ),
 
-  passwordResetMaxPerHour: Number(process.env.PASSWORD_RESET_MAX_PER_HOUR || 5),
+  // Storage
+  storageProvider: getRequired("STORAGE_PROVIDER"),
 
-  accessTokenExpiryMinutes: Number(
-    process.env.ACCESS_TOKEN_EXPIRY_MINUTES || 15,
-  ),
+  storageEndpoint: getHttpsUrl("STORAGE_ENDPOINT"),
 
-  sessionExpiryDays: Number(process.env.SESSION_EXPIRY_DAYS || 30),
+  storageRegion: getRequired("STORAGE_REGION"),
 
-  refreshCookieName: process.env.REFRESH_COOKIE_NAME || "av_refresh_token",
+  storageAccessKeyId: getRequired("STORAGE_ACCESS_KEY_ID"),
 
-  refreshCookieSameSite: process.env.REFRESH_COOKIE_SAME_SITE || "lax",
+  storageSecretAccessKey: getRequired("STORAGE_SECRET_ACCESS_KEY"),
 
-  googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+  storageBucket: getRequired("STORAGE_BUCKET"),
 
-  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  storageForcePathStyle: getBoolean("STORAGE_FORCE_PATH_STYLE"),
 
-  imagekitPrivateKey: process.env.IMAGEKIT_PRIVATE_KEY,
+  // Razorpay
+  razorpayEnvironment,
 
-  imagekitPublicKey: process.env.IMAGEKIT_PUBLIC_KEY,
+  razorpayKeyId,
 
-  imagekitUrlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
+  razorpayKeySecret,
+
+  razorpayWebhookSecret,
 };

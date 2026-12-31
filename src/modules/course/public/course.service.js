@@ -14,6 +14,8 @@ export const getCourses = async () => {
     title: course.title,
 
     slug: course.slug,
+    reviewCount: course.review_count,
+    averageRating: course.average_rating,
 
     displayOrder: course.display_order,
 
@@ -55,6 +57,8 @@ export const getCourseBySlug = async (slug) => {
     title: course.title,
 
     slug: course.slug,
+    reviewCount: course.review_count,
+    averageRating: course.average_rating,
 
     displayOrder: course.display_order,
 

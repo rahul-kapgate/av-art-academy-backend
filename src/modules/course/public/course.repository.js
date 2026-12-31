@@ -1,12 +1,14 @@
 import { db } from "../../../config/database.js";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { courses, courseDetails } from "../../../db/schema.js";
+import { courses, courseDetails, courseReviews } from "../../../db/schema.js";
 import { fields } from "../../../db/fields.js";
 
 const publicFields = {
   ...fields(courses, "id", "title", "slug", "short_description", "thumbnail_path",
     "thumbnail_url", "is_free", "price_amount", "sale_price_amount", "display_order"),
   currency: sql`TRIM(${courses.currency})`,
+  review_count: sql`(SELECT count(*)::int FROM ${courseReviews} WHERE ${courseReviews.courseId} = ${courses.id} AND ${courseReviews.status} = 'approved' AND ${courseReviews.userId} IS NOT NULL)`,
+  average_rating: sql`(SELECT COALESCE(round(avg(${courseReviews.rating}),1),0)::float8 FROM ${courseReviews} WHERE ${courseReviews.courseId} = ${courses.id} AND ${courseReviews.status} = 'approved' AND ${courseReviews.userId} IS NOT NULL)`,
 };
 const publicCourse = and(eq(courses.status, "published"), eq(courses.visibility, "public"));
 

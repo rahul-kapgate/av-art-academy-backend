@@ -110,6 +110,24 @@ tags:
     description: Published articles and categories
 
 paths:
+  /api/v1/reviews/home:
+    $ref: "./paths/reviews/home.yaml"
+  /api/v1/courses/{courseId}/reviews:
+    $ref: "./paths/reviews/course.yaml"
+  /api/v1/courses/{courseId}/reviews/summary:
+    $ref: "./paths/reviews/summary.yaml"
+  /api/v1/me/courses/{courseId}/review:
+    $ref: "./paths/reviews/student.yaml"
+  /api/v1/admin/reviews:
+    $ref: "./paths/reviews/admin.yaml"
+  /api/v1/admin/reviews/courses:
+    $ref: "./paths/reviews/options.yaml"
+  /api/v1/admin/reviews/{id}:
+    $ref: "./paths/reviews/detail.yaml"
+  /api/v1/admin/reviews/{id}/status:
+    $ref: "./paths/reviews/status.yaml"
+  /api/v1/admin/reviews/{id}/home-visibility:
+    $ref: "./paths/reviews/feature.yaml"
   /api/v1/affiliate-products:
     $ref: "./paths/store/public-list.yaml"
   /api/v1/affiliate-products/categories:

@@ -1,0 +1,84 @@
+{
+  "patch": {
+    "tags": [
+      "Admin Reviews"
+    ],
+    "summary": "Admin feature approved review",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success; response contains success and data",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Access denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    },
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "showOnHome",
+              "expectedUpdatedAt"
+            ],
+            "properties": {
+              "showOnHome": {
+                "type": "boolean"
+              },
+              "expectedUpdatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-30T12:00:00.000Z"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

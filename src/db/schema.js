@@ -1242,3 +1242,33 @@ export const affiliateProducts = pgTable("affiliate_products", {
   check("affiliate_products_valid", sql`length(btrim(name)) > 0 AND length(btrim(platform)) > 0 AND affiliate_url ~* '^https://' AND sort_order >= 0 AND click_count >= 0`),
   check("affiliate_products_image_check", sql`(image_url IS NULL) = (imagekit_file_id IS NULL) AND (NOT is_active OR image_url IS NOT NULL)`),
 ]).enableRLS();
+
+// One moderated review per student and course. Ratings are derived from approved rows.
+export const courseReviews = pgTable("course_reviews", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull().references(() => courses.id, { onDelete: "restrict" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  rating: integer().notNull(),
+  reviewText: varchar("review_text", { length: 2000 }).notNull(),
+  status: varchar({ length: 20 }).default("pending").notNull(),
+  showOnHome: boolean("show_on_home").default(false).notNull(),
+  moderatedBy: uuid("moderated_by").references(() => users.id, { onDelete: "set null" }),
+  moderatedAt: timestamp("moderated_at", { withTimezone: true, mode: "date" }),
+  rejectionReason: varchar("rejection_reason", { length: 1000 }),
+  legacyId: varchar("legacy_id", { length: 80 }),
+  // Preserve imported legacy identity even if an account is subsequently deleted.
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+}, t => [
+  unique("course_reviews_course_user_unique").on(t.courseId, t.userId),
+  unique("course_reviews_legacy_id_unique").on(t.legacyId),
+  check("course_reviews_rating_check", sql`rating BETWEEN 1 AND 5`),
+  check("course_reviews_text_check", sql`length(btrim(review_text)) BETWEEN 1 AND 2000`),
+  check("course_reviews_status_check", sql`status IN ('pending','approved','rejected')`),
+  check("course_reviews_home_check", sql`NOT show_on_home OR status = 'approved'`),
+  check("course_reviews_reason_check", sql`rejection_reason IS NULL OR status = 'rejected'`),
+  index("course_reviews_public_idx").on(t.courseId, t.createdAt.desc(), t.id).where(sql`status = 'approved'`),
+  index("course_reviews_home_idx").on(t.createdAt.desc(), t.id).where(sql`status = 'approved' AND show_on_home`),
+  index("course_reviews_status_idx").on(t.status, t.createdAt.desc()),
+  index("course_reviews_user_idx").on(t.userId),
+]).enableRLS();
