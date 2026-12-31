@@ -1,0 +1,56 @@
+{
+  "get": {
+    "tags": [
+      "Course Reviews"
+    ],
+    "summary": "Approved rating summary and distribution",
+    "security": [],
+    "parameters": [
+      {
+        "name": "courseId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success; response contains success and data",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Access denied"
+      },
+      "404": {
+        "description": "Not found"
+      },
+      "409": {
+        "description": "Conflict"
+      }
+    }
+  }
+}

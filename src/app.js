@@ -29,6 +29,7 @@ import { mockAttemptRoutes } from "./modules/mock-test/attempts/attempt.routes.j
 import { studentLiveRoutes } from "./modules/live-test/student/student-live.routes.js";
 import { publicBlogRoutes } from "./modules/blog/blog.routes.js";
 import { publicStoreRoutes } from "./modules/store/store.routes.js";
+import { reviews } from "./modules/reviews/review.routes.js";
 const app = express();
 
 // Rate limits need the visitor's IP, not the proxy's shared IP.
@@ -149,6 +150,10 @@ app.get("/health", (req, res) => {
 
 // API routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/reviews/home", reviews.home);
+app.use("/api/v1/courses/:courseId/reviews", reviews.course);
+app.use("/api/v1/me/courses/:courseId/review", reviews.student);
+app.use("/api/v1/admin/reviews", reviews.admin);
 app.use("/api/v1/me/courses/:course/assessments", assessmentStudent);
 app.use("/api/v1/admin/assessments", assessmentAdmin);
 app.use("/api/v1/admin", adminRoutes);

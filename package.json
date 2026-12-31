@@ -22,7 +22,10 @@
     "db:check": "drizzle-kit check --config=drizzle.config.js",
     "account-deletion:process": "node src/jobs/account-deletion.job.js",
     "storage:cleanup": "node src/jobs/storage-cleanup.job.js",
-    "storage:smoke": "node src/jobs/storage-smoke.job.js"
+    "storage:smoke": "node src/jobs/storage-smoke.job.js",
+    "check:env:dev": "node scripts/check-env.mjs development",
+    "check:env:prod": "node scripts/check-env.mjs production",
+    "env": "npm run check:env:dev && npm run check:env:prod"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",
