@@ -25,12 +25,13 @@
     "storage:smoke": "node src/jobs/storage-smoke.job.js",
     "check:env:dev": "node scripts/check-env.mjs development",
     "check:env:prod": "node scripts/check-env.mjs production",
-    "env": "npm run check:env:dev && npm run check:env:prod"
+    "env": "npm run check:env:dev && npm run check:env:prod",
+    "installments:remind": "node src/jobs/installment-reminders.job.js"
   },
   "dependencies": {
+    "@apidevtools/swagger-parser": "^13.0.0",
     "@aws-sdk/client-s3": "^3.750.0",
     "@aws-sdk/s3-request-presigner": "^3.750.0",
-    "@apidevtools/swagger-parser": "^13.0.0",
     "@imagekit/nodejs": "^7.11.0",
     "argon2": "^0.45.1",
     "bcryptjs": "^3.0.2",

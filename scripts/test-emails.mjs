@@ -89,3 +89,15 @@ test("background work can be awaited and never rejects", async () => {
   await waitForBackgroundEmails();
   assert.equal(done, true);
 });
+
+
+test("installment reminder uses the remaining balance, date, link and stable key", async () => {
+  const reminder = { ...user, id: "inst-1", courseTitle: "<Drawing>", installmentNumber: 2,
+    dueDate: "2027-01-10", amountPaise: "400000", paidPaise: "150000", outstandingPaise: "250000" };
+  await mail.sendInstallmentReminderEmail(reminder);
+  assert.equal(requests[0].key, "installment-overdue/inst-1/2027-01-10");
+  assert.match(requests[0].body.text, /Outstanding: ₹2,500\.00/);
+  assert.match(requests[0].body.text, /Due date: 10 January 2027/);
+  assert.ok(requests[0].body.html.includes("&lt;Drawing&gt;"));
+  assert.ok(requests[0].body.text.includes("https://site.example/my-account/payments"));
+});

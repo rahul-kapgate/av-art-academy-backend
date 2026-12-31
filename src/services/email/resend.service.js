@@ -8,6 +8,7 @@ import { courseAccessTemplate, paymentConfirmedTemplate, refundProcessedTemplate
 import { emailChangeOtpTemplate, emailChangedTemplate } from "./templates/emailChange.js";
 import { forgotPasswordOtpTemplate } from "./templates/forgotPasswordOtp.js";
 import { passwordChangedTemplate } from "./templates/passwordChanged.js";
+import { installmentReminderTemplate } from "./templates/installmentReminder.js";
 import { registrationOtpTemplate } from "./templates/registrationOtp.js";
 
 const expiryMinutes = env.otpExpiryMinutes;
@@ -73,4 +74,14 @@ export const sendPaymentConfirmedEmail = ({ student, course, order, accessActive
 export const sendRefundProcessedEmail = ({ student, course, order, refundId, amountPaise }) => sendEmail({
   type: "refund-processed", id: refundId, to: student.email, attempts: BACKGROUND_ATTEMPTS,
   template: refundProcessedTemplate({ name: student.name, courseTitle: course.title, amountPaise, orderId: order.id }),
+});
+
+
+// A stable key prevents duplicate delivery when a successful request loses its response.
+export const sendInstallmentReminderEmail = (reminder) => sendEmail({
+  type: "installment-overdue",
+  id: reminder.id + "/" + reminder.dueDate,
+  to: reminder.email,
+  template: installmentReminderTemplate(reminder),
+  attempts: BACKGROUND_ATTEMPTS,
 });

@@ -656,6 +656,17 @@ export const installments = pgTable("installments", {
   check("installment_amount_check",sql`installment_number > 0 AND amount_paise BETWEEN 1 AND 9000000000000`),
 ]).enableRLS();
 
+// One overdue email per installment and scheduled due date.
+export const installmentReminders = pgTable("installment_reminders", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  installmentId: uuid("installment_id").notNull(),
+  dueDate: date("due_date",{mode:"string"}).notNull(),
+  sentAt: timestamp("sent_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.installmentId],foreignColumns:[installments.id],name:"fk_installment_reminder_installment"}).onDelete("cascade"),
+  unique("installment_reminder_due_unique").on(t.installmentId,t.dueDate),
+]).enableRLS();
+
 // One collection intent/receipt per row; refunds are separate linked ledger entries.
 // No card details, UPI credentials or raw webhook payloads are retained.
 export const payments = pgTable("payments", {
