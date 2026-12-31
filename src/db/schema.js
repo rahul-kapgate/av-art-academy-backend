@@ -204,7 +204,7 @@ export const courseDetails = pgTable("course_details", {
 	estimatedDurationMinutes: integer("estimated_duration_minutes"),
 	certificateAvailable: boolean("certificate_available").default(false).notNull(),
 	liveClassesAvailable: boolean("live_classes_available").default(false).notNull(),
-	whatsappContact: varchar("whatsapp_contact", { length: 20 }),
+	whatsappContact: varchar("whatsapp_contact", { length: 255 }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	bannerFileId: text("banner_file_id"),
@@ -253,9 +253,27 @@ export const courseModules = pgTable("course_modules", {
 	check("course_modules_display_order_check", sql`display_order > 0`),
 ]).enableRLS();
 
+// Shared resource taxonomy. An unassigned resource remains accessible.
+export const resourceCategories = pgTable("resource_categories", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  name: varchar({length:100}).notNull(),
+  slug: varchar({length:120}).notNull(),
+  displayOrder: integer("display_order").default(1).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  unique("resource_category_slug_unique").on(t.slug),
+  uniqueIndex("resource_category_name_unique").on(sql`lower(trim(${t.name}))`),
+  check("resource_category_name_check",sql`length(trim(name)) > 0 AND lower(trim(name)) NOT IN ('uncategorized','all resources')`),
+  check("resource_category_order_check",sql`display_order > 0`),
+  check("resource_category_slug_check",sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+]).enableRLS();
+
 export const resources = pgTable("resources", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	title: varchar({ length: 180 }).notNull(),
+	categoryId: uuid("category_id"),
 	description: text(),
 	resourceType: varchar("resource_type", { length: 20 }).notNull(),
 	status: varchar({ length: 20 }).default("draft").notNull(),
@@ -273,6 +291,8 @@ export const resources = pgTable("resources", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
 }, (table) => [
 	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "fk_resources_created_by" }).onDelete("set null"),
+	foreignKey({ columns: [table.categoryId], foreignColumns: [resourceCategories.id], name: "fk_resources_category" }).onDelete("set null"),
+	index("idx_resources_category").on(table.categoryId),
 	index("idx_resources_status").on(table.status, table.createdAt),
 	unique("resources_object_unique").on(table.storageProvider, table.storageBucket, table.objectKey),
 	check("resources_type_check", sql`resource_type IN ('pdf', 'image', 'link')`),

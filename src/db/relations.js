@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, masterclasses, courseDetails, modules, courseModules, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress, liveTests, courseLiveTests, liveTestQuestions, liveTestAttempts, liveTestAnswers } from "./schema.js";
+import { pendingUsers, otpVerifications, users, passwordResetSessions, userSessions, roles, courses, masterclasses, courseDetails, modules, courseModules, resourceCategories, resources, courseResources, mockQuestionBanks, mockQuestions, courseMockBanks, pyqPapers, pyqQuestions, coursePyqPapers, videoSections, videoLectures, courseVideoSections, courseEnrollments, enrollmentOrders, installments, payments, coupons, couponCourses, couponRedemptions, mockTestAttempts, mockTestAttemptQuestions, pyqTestAttempts, pyqTestAttemptQuestions, videoLectureProgress, liveTests, courseLiveTests, liveTestQuestions, liveTestAttempts, liveTestAnswers } from "./schema.js";
 
 export const otpVerificationsRelations = relations(otpVerifications, ({one}) => ({
 	pendingUser: one(pendingUsers, {
@@ -95,7 +95,10 @@ export const courseModulesRelations = relations(courseModules, ({one}) => ({
 	module: one(modules, { fields: [courseModules.moduleId], references: [modules.id] }),
 }));
 
+export const resourceCategoriesRelations = relations(resourceCategories, ({many}) => ({ resources: many(resources) }));
+
 export const resourcesRelations = relations(resources, ({one, many}) => ({
+	category: one(resourceCategories, { fields: [resources.categoryId], references: [resourceCategories.id] }),
 	creator: one(users, { fields: [resources.createdBy], references: [users.id] }),
 	courseResources: many(courseResources),
 }));

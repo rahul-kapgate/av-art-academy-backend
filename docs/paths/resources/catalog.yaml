@@ -111,6 +111,14 @@
             "archived"
           ]
         }
+      },
+      {
+        "name": "categoryId",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Category UUID, or uncategorized for resources without a category."
       }
     ]
   },

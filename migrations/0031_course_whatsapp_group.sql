@@ -1,0 +1,1 @@
+ALTER TABLE "course_details" ALTER COLUMN "whatsapp_contact" SET DATA TYPE varchar(255);

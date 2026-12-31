@@ -74,6 +74,25 @@
                           },
                           "displayOrder": {
                             "type": "integer"
+                          },
+                          "category": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "displayOrder": {
+                                "type": "integer"
+                              }
+                            }
                           }
                         }
                       }

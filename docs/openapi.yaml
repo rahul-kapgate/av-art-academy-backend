@@ -482,6 +482,15 @@ paths:
   /api/v1/admin/resources:
     $ref: "./paths/resources/catalog.yaml"
 
+  /api/v1/admin/resources/categories:
+    $ref: "./paths/resources/categories.yaml"
+
+  /api/v1/admin/resources/categories/assign:
+    $ref: "./paths/resources/category-assign.yaml"
+
+  /api/v1/admin/resources/categories/{id}:
+    $ref: "./paths/resources/category-id.yaml"
+
   /api/v1/admin/resources/{id}:
     $ref: "./paths/resources/id.yaml"
 

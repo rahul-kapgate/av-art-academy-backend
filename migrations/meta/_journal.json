@@ -211,6 +211,20 @@
       "when": 1798725216717,
       "tag": "0029_installment_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798726906062,
+      "tag": "0030_resource_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798727986804,
+      "tag": "0031_course_whatsapp_group",
+      "breakpoints": true
     }
   ]
 }

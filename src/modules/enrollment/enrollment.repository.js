@@ -1,4 +1,5 @@
 import {masterclasses} from "../../db/schema.js";
+import { normalizeWhatsAppGroupLink } from "../course/shared/whatsapp-group.js";
 import {and,asc,count,desc,eq,ilike,inArray,or,sql} from "drizzle-orm";
 import {db} from "../../config/database.js";
 import {courses,courseDetails,users,roles,courseEnrollments as enrollments,enrollmentOrders as orders,payments,installments} from "../../db/schema.js";
@@ -85,5 +86,6 @@ export async function getEnrolledCourseContact(client,userId,courseId,now=new Da
       eq(courses.status,"published"),eq(users.accountStatus,"active"),
       sql`${state(now)}='active'`))
     .limit(1);
-  return row?.whatsappContact??null;
+  // Legacy phone numbers are not group invites; never return them to students.
+  return normalizeWhatsAppGroupLink(row?.whatsappContact);
 }
