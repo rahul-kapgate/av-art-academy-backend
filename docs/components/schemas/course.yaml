@@ -167,6 +167,8 @@ CourseDetails:
     whatsappContact:
       type: string
       nullable: true
+      maxLength: 255
+      description: Private WhatsApp group invite URL (https://chat.whatsapp.com/...). Null removes the link; legacy phone numbers are not valid invites.
 
     createdAt:
       type: string
@@ -381,6 +383,8 @@ UpdateCourseDetailsRequest:
     whatsappContact:
       type: string
       nullable: true
+      maxLength: 255
+      description: Private WhatsApp group invite URL (https://chat.whatsapp.com/...). Null removes the link; legacy phone numbers are not valid invites.
 
 Pagination:
   type: object

@@ -268,7 +268,7 @@
                         "whatsappContact": {
                           "type": "string",
                           "nullable": true,
-                          "description": "Course support number, only returned for active access to a published course; otherwise null."
+                          "description": "Private WhatsApp group invite URL, only returned for active access to a published course when a valid invite is configured; otherwise null."
                         }
                       }
                     }

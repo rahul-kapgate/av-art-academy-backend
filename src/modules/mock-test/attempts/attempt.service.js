@@ -3,7 +3,7 @@ import { db } from "../../../config/database.js";
 import AppError from "../../../utils/AppError.js";
 import { getSignedUrl } from "../../../services/storage/storage.service.js";
 import { MOCK_TEST_CONFIG as config } from "../mock-test.config.js";
-import * as repo from "./attempt.repository.js";
+import * as defaultRepo from "./attempt.repository.js";
 
 const conflict = message => new AppError(message,409);
 const notFound = message => new AppError(message,404);
@@ -22,7 +22,7 @@ export function safeQuestion(row) {
 }
 function summary(row,now) {
   return {
-    id:row.id,courseId:row.courseId,status:row.status,totalQuestions:row.totalQuestions,
+    id:row.id,courseId:row.courseId,attemptType:row.attemptType,freeMockTestId:row.freeMockTestId,status:row.status,totalQuestions:row.totalQuestions,
     durationMinutes:row.durationMinutes,startedAt:row.startedAt,deadlineAt:row.deadlineAt,
     completedAt:row.completedAt,score:row.score,correctCount:row.correctCount,
     incorrectCount:row.incorrectCount,unansweredCount:row.unansweredCount,
@@ -60,8 +60,13 @@ if (Object.values(config.difficulty).reduce((sum,count)=>sum+count,0)!==config.q
 
 // Dependency injection lets tests use an isolated PostgreSQL-compatible database
 // and deterministic time, never a student's actual database.
-export function createMockTestService(database=db,{clock=()=>new Date(),sign=getSignedUrl}={}) {
+export function createMockTestService(database=db,{clock=()=>new Date(),sign=getSignedUrl,free=false,repo=defaultRepo}={}) {
   async function authorize(tx,userId,courseId) {
+    if(free) {
+      const test=await repo.lockFreeAccess(tx,userId,courseId);
+      if(!test || (test.status!=="published" && !await repo.usedAttempts(tx,userId,courseId)))throw notFound("Free mock test not found.");
+      return {test};
+    }
     const access=await repo.lockEntitlement(tx,userId,courseId,clock);
     if(!access || (access.expiresAt && access.expiresAt<=clock()))throw deny();
     return access;
@@ -87,7 +92,7 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
     });
   }
   async function getOwned(tx,userId,courseId,id) {
-    const row=await repo.ownedAttempt(tx,userId,courseId,id);
+    const row=await repo.ownedAttempt(tx,userId,courseId,id,free);
     if(!row)throw notFound("Mock test attempt not found.");
     return row;
   }
@@ -95,28 +100,36 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
     return {attempt:summary(row,now),questions:(await repo.attemptQuestions(tx,row.id)).map(safeQuestion)};
   }
   async function currentAttempt(tx,userId,courseId) {
-    const row=await repo.activeAttempt(tx,userId,courseId);
+    const row=await repo.activeAttempt(tx,userId,courseId,free);
     if(!row)return null;
     // Time is checked again after acquiring the attempt lock.
     const current=await finalize(tx,row,clock());
     return current.status==="in_progress"?current:null;
   }
-  async function readiness(tx,courseId) {
-    const bank=await repo.assignedBank(tx,courseId);
+  async function readiness(tx,courseId,access) {
+    const settings=free?access.test:config;
+    const bank=free?(await repo.freeReady(tx,access.test)?{id:access.test.bankId}:null):await repo.assignedBank(tx,courseId);
     if(!bank)return {bank:null,ready:false,reason:"No active question bank is assigned to this course."};
     const counts=new Map((await repo.difficultyCounts(tx,bank.id)).map(row=>[row.difficulty,row.count]));
-    const insufficient=Object.entries(config.difficulty).filter(([difficulty,required])=>(counts.get(difficulty)??0)<required).map(([difficulty])=>difficulty);
+    const insufficient=Object.entries(settings.difficulty).filter(([difficulty,required])=>(counts.get(difficulty)??0)<required).map(([difficulty])=>difficulty);
     return {bank,ready:!insufficient.length,reason:insufficient.length?`Insufficient published questions for: ${insufficient.join(", ")}.`:null};
   }
   return {
     availability:(userId,courseId)=>database.transaction(async tx=>{
       const access=await authorize(tx,userId,courseId);
       const active=await currentAttempt(tx,userId,courseId);
-      const {ready,reason}=await readiness(tx,courseId);
+      const {ready,reason}=await readiness(tx,courseId,access);
       const now=clock();recheckAccess(access,now);
       const current=active?await finalize(tx,active,now):null;
-      return {config:{...config,marksPerCorrect:1,negativeMarking:0},ready,reason,
-        activeAttempt:current?.status==="in_progress"?summary(current,now):null};
+      const settings=free?access.test:config;
+      const used=free?await repo.usedAttempts(tx,userId,courseId):0;
+      const last=free?await repo.latestAttempt(tx,userId,courseId):null;
+      return {config:{questionsPerTest:settings.questionsPerTest,durationMinutes:settings.durationMinutes,
+        difficulty:settings.difficulty,marksPerCorrect:1,negativeMarking:0},
+        ready:ready&&(!free||used<settings.maxAttempts),
+        reason:free&&used>=settings.maxAttempts?"Free attempt limit reached.":reason,
+        activeAttempt:current?.status==="in_progress"?summary(current,now):null,
+        ...(free?{maxAttempts:settings.maxAttempts,usedAttempts:used,lastAttempt:last?summary(last,now):null}:{})};
     }),
     start:(userId,courseId)=>database.transaction(async tx=>{
       const access=await authorize(tx,userId,courseId);
@@ -126,12 +139,16 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
         const current=await finalize(tx,active,now);
         if(current.status==="in_progress")return {created:false,...await detail(tx,current,now)};
       }
-      const {bank,ready,reason}=await readiness(tx,courseId);
+      const settings=free?access.test:config;
+      if(free && await repo.usedAttempts(tx,userId,courseId)>=settings.maxAttempts)
+        return {blocked:"Free attempt limit reached. View your result."};
+      const {bank,ready,reason}=await readiness(tx,courseId,access);
       // Do not roll back auto-finalization of an expired attempt merely because
       // the bank changed. Return a blocked outcome and throw after commit.
       if(!ready)return {blocked:reason};
       const selected=[];
-      for(const [difficulty,required] of Object.entries(config.difficulty)) {
+      for(const [difficulty,required] of Object.entries(settings.difficulty)) {
+        if(!required)continue;
         const rows=await repo.sampleQuestions(tx,bank.id,difficulty,required);
         if(rows.length!==required)return {blocked:`Insufficient published ${difficulty} questions.`};
         selected.push(...rows);
@@ -139,8 +156,10 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
       const snapshots=shuffled(selected).map(snapshot);
       const now=clock();recheckAccess(access,now);
       const row=await repo.createAttempt(tx,{
-        userId,courseId,bankId:bank.id,totalQuestions:config.questionsPerTest,durationMinutes:config.durationMinutes,
-        startedAt:now,deadlineAt:new Date(now.getTime()+config.durationMinutes*60000),
+        userId,courseId:free?settings.courseId:courseId,bankId:bank.id,
+        ...(free?{attemptType:"free",freeMockTestId:settings.id}:{}),
+        totalQuestions:settings.questionsPerTest,durationMinutes:settings.durationMinutes,
+        startedAt:now,deadlineAt:new Date(now.getTime()+settings.durationMinutes*60000),
       },snapshots);
       return {created:true,...await detail(tx,row,now)};
     }).then(value=>{if(value.blocked)throw conflict(value.blocked);return value;}),
@@ -191,7 +210,7 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
     history:(userId,courseId,query)=>database.transaction(async tx=>{
       const access=await authorize(tx,userId,courseId);
       await currentAttempt(tx,userId,courseId);
-      const {rows,pagination}=await repo.history(tx,userId,courseId,query);
+      const {rows,pagination}=await repo.history(tx,userId,courseId,query,free);
       const now=clock();recheckAccess(access,now);
       return {attempts:rows.map(row=>summary(row,now)),pagination};
     }),
@@ -218,3 +237,5 @@ export function createMockTestService(database=db,{clock=()=>new Date(),sign=get
   };
 }
 export const mockTestService=createMockTestService();
+
+export const freeMockTestService=createMockTestService(db,{free:true});

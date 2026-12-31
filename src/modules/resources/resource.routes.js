@@ -10,6 +10,11 @@ const router = Router();
 router.use(authenticate,requireRole("admin"));
 router.get("/",controller.list);
 router.post("/",controller.create);
+// Register static category routes before the resource ID routes.
+router.get("/categories",controller.listCategories);
+router.post("/categories",controller.createCategory);
+router.patch("/categories/assign",controller.bulkCategory);
+router.patch("/categories/:id",controller.updateCategory);
 router.get("/:id",controller.get);
 router.patch("/:id",controller.update);
 router.delete("/:id",controller.remove);

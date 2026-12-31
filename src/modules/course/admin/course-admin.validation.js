@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import AppError from "../../../utils/AppError.js";
+import { normalizeWhatsAppGroupLink } from "../shared/whatsapp-group.js";
 
 // Only the validated binary upload endpoint may modify image metadata.
 const imageFields = ["thumbnailPath", "thumbnailFileId", "thumbnailUrl", "bannerPath", "bannerFileId", "bannerUrl"];
@@ -189,7 +190,12 @@ const updateCourseDetailsSchema = z
 
     liveClassesAvailable: z.boolean().optional(),
 
-    whatsappContact: z.string().trim().max(20).nullable().optional(),
+    whatsappContact: z.string().trim().max(255)
+      .refine(value => value === "" || normalizeWhatsAppGroupLink(value) !== null, {
+        message: "Enter a valid WhatsApp group invite link (https://chat.whatsapp.com/...).",
+      })
+      .transform(value => normalizeWhatsAppGroupLink(value))
+      .nullable().optional(),
 
   })
   .refine((data) => Object.keys(data).length > 0, {

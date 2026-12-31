@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { db } from "../../config/database.js";
-import { courseEnrollments, courses, users, courseModules, modules, courseResources, resources } from "../../db/schema.js";
+import { courseEnrollments, courses, users, courseModules, modules, courseResources, resources, resourceCategories } from "../../db/schema.js";
 
 // Reuse this query foundation for future protected learning modules.
 // Entitlement is checked in the same SQL statement that reads the content.
@@ -40,6 +40,7 @@ const resourceFields = {
   id: resources.id, title: resources.title, description: resources.description,
   resourceType: resources.resourceType, fileName: resources.fileName, fileSize: resources.fileSize,
   mimeType: resources.mimeType, displayOrder: courseResources.displayOrder,
+  category: {id:resourceCategories.id,name:resourceCategories.name,slug:resourceCategories.slug,displayOrder:resourceCategories.displayOrder},
 };
 
 function resourceQuery(client, userId, courseId, selection, resourceId) {
@@ -48,6 +49,7 @@ function resourceQuery(client, userId, courseId, selection, resourceId) {
     .innerJoin(modules, and(eq(modules.id, courseModules.moduleId), eq(modules.slug, "resources")))
     .innerJoin(courseResources, eq(courseResources.courseId, courses.id))
     .innerJoin(resources, eq(resources.id, courseResources.resourceId))
+    .leftJoin(resourceCategories, and(eq(resourceCategories.id,resources.categoryId),eq(resourceCategories.isActive,true)))
     .where(and(activeAccess(userId), eq(courses.id, courseId), eq(resources.status, "published"),
       resourceId ? eq(resources.id, resourceId) : undefined));
 }

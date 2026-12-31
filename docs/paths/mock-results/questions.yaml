@@ -83,6 +83,17 @@
         "type": "string",
         "format": "uuid"
       }
+    },
+    {
+      "name": "attemptType",
+      "in": "query",
+      "schema": {
+        "type": "string",
+        "enum": [
+          "free",
+          "course"
+        ]
+      }
     }
   ],
   "get": {

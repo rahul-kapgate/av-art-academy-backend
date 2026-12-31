@@ -1,17 +1,18 @@
-import { and, asc, count, desc, eq, ilike, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
-import { resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, mockTestAttemptQuestions, pyqTestAttemptQuestions, pyqQuestions, videoLectures, liveTestQuestions, users } from "../../db/schema.js";
+import { resourceCategories, resources, courseResources, courses, courseModules, modules, storageCleanupJobs, mockQuestions, mockTestAttemptQuestions, pyqTestAttemptQuestions, pyqQuestions, videoLectures, liveTestQuestions, users } from "../../db/schema.js";
 
 const metadata = {
-  id: resources.id, title: resources.title, description: resources.description,
+  id: resources.id, title: resources.title, description: resources.description, categoryId: resources.categoryId,
   resourceType: resources.resourceType, status: resources.status, fileName: resources.fileName,
   fileSize: resources.fileSize, mimeType: resources.mimeType,
   hasFile: sql`${resources.objectKey} IS NOT NULL`.mapWith(Boolean),
   createdAt: resources.createdAt, updatedAt: resources.updatedAt,
 };
-export async function listResources({ page, limit, search, status }) {
+export async function listResources({ page, limit, search, status, categoryId }) {
   const where = and(status ? eq(resources.status, status) : undefined,
-    search ? ilike(resources.title, `%${search}%`) : undefined);
+    search ? ilike(resources.title, `%${search}%`) : undefined,
+    categoryId === "uncategorized" ? isNull(resources.categoryId) : categoryId ? eq(resources.categoryId, categoryId) : undefined);
   const [total] = await db.select({ total: count() }).from(resources).where(where);
   const rows = await db.select({
     ...metadata, externalUrl: resources.externalUrl,
@@ -25,8 +26,8 @@ export async function findResource(id, client = db, lock = false) {
   const [row] = await (lock ? query.for("update") : query);
   return row;
 }
-export async function createResource(input) {
-  const [row] = await db.insert(resources).values(input).returning();
+export async function createResource(input, client = db) {
+  const [row] = await client.insert(resources).values(input).returning();
   return row;
 }
 export async function updateResource(tx,id,input) {
@@ -85,6 +86,7 @@ function publicQuery(courseId,selection,resourceId) {
   return db.select(selection).from(courseResources)
     .innerJoin(courses,eq(courses.id,courseResources.courseId))
     .innerJoin(resources,eq(resources.id,courseResources.resourceId))
+    .leftJoin(resourceCategories,and(eq(resourceCategories.id,resources.categoryId),eq(resourceCategories.isActive,true)))
     .innerJoin(courseModules,eq(courseModules.courseId,courses.id))
     .innerJoin(modules,eq(modules.id,courseModules.moduleId))
     .where(and(availableCourse(courseId),enabledResources,eq(resources.status,"published"),
@@ -93,6 +95,7 @@ function publicQuery(courseId,selection,resourceId) {
 export const listPublicResources = courseId => publicQuery(courseId,{
   id: resources.id,title:resources.title,description:resources.description,
   resourceType:resources.resourceType,fileSize:resources.fileSize,
+  category: {id:resourceCategories.id,name:resourceCategories.name,slug:resourceCategories.slug,displayOrder:resourceCategories.displayOrder},
   displayOrder:courseResources.displayOrder,isFree:courseResources.isFree,
 }).orderBy(asc(courseResources.displayOrder),asc(resources.id));
 export async function publicResource(courseId,resourceId) {

@@ -1,0 +1,19 @@
+{
+  "get": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "List published free mock tests",
+    "responses": {
+      "200": {
+        "description": "Successful response"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "409": {
+        "description": "Conflict or unavailable test"
+      }
+    }
+  }
+}

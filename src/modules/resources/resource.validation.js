@@ -18,18 +18,19 @@ export function parse(schema, input) {
 export const parseId = value => parse(uuid, value);
 export const createSchema = z.strictObject({
   title, description: description.optional(), resourceType: z.enum(["pdf", "image", "link"]),
-  externalUrl: httpsUrl.optional(),
+  externalUrl: httpsUrl.optional(), categoryId: uuid.nullable().optional(),
 }).refine(input => input.resourceType === "link" ? Boolean(input.externalUrl) : input.externalUrl === undefined,
   { message: "External URL is required only for link resources." });
 export const updateSchema = z.strictObject({
   title: title.optional(), description: description.optional(), externalUrl: httpsUrl.optional(),
-  status: z.enum(["draft", "published", "archived"]).optional(),
+  status: z.enum(["draft", "published", "archived"]).optional(), categoryId: uuid.nullable().optional(),
 }).refine(value => Object.keys(value).length > 0, "Provide at least one field.");
 export const querySchema = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(180).default(""),
   status: z.enum(["draft", "published", "archived"]).optional(),
+  categoryId: z.union([uuid, z.literal("uncategorized")]).optional(),
 });
 export const assignSchema = z.strictObject({
   resourceIds: z.array(uuid).min(1).max(100).refine(ids => new Set(ids).size === ids.length, "Duplicate resource IDs."),
@@ -59,3 +60,16 @@ export function validateFile(bytes, mimeType, fileName) {
   } else throw new AppError("Unsupported file or content does not match its type.", 400);
   return { bytes, mimeType, fileName: name, extension, resourceType };
 }
+
+
+const categoryName = z.string().trim().min(1).max(100).refine(
+  name => !["uncategorized", "all resources"].includes(name.toLowerCase()), "This category name is reserved.");
+const categoryOrder = z.number().int().min(1).max(2147483647);
+export const categoryCreateSchema = z.strictObject({ name: categoryName, displayOrder: categoryOrder.default(1) });
+export const categoryUpdateSchema = z.strictObject({
+  name: categoryName.optional(), displayOrder: categoryOrder.optional(), isActive: z.boolean().optional(),
+}).refine(value => Object.keys(value).length > 0, "Provide at least one field.");
+export const categoryAssignSchema = z.strictObject({
+  categoryId: uuid.nullable(), resourceIds: z.array(uuid).min(1).max(100)
+    .refine(ids => new Set(ids).size === ids.length, "Duplicate resource IDs."),
+});

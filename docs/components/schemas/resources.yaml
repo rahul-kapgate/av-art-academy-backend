@@ -58,6 +58,11 @@
       "updatedAt": {
         "type": "string",
         "format": "date-time"
+      },
+      "categoryId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
       }
     }
   },
@@ -86,6 +91,11 @@
       "externalUrl": {
         "type": "string",
         "format": "uri"
+      },
+      "categoryId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
       }
     }
   },
@@ -110,6 +120,11 @@
       "externalUrl": {
         "type": "string",
         "format": "uri"
+      },
+      "categoryId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
       }
     }
   },
@@ -201,6 +216,11 @@
       "assignmentId": {
         "type": "string",
         "format": "uuid"
+      },
+      "categoryId": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
       }
     }
   },
@@ -235,6 +255,57 @@
       },
       "isFree": {
         "type": "boolean"
+      },
+      "category": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "displayOrder": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "Category": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "displayOrder": {
+        "type": "integer"
+      },
+      "isActive": {
+        "type": "boolean"
+      },
+      "resourceCount": {
+        "type": "integer"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
       }
     }
   }

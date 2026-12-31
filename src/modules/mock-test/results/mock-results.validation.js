@@ -13,5 +13,5 @@ export const practiceResultFields = {
   to: date.optional(),
 };
 export const validDateRange = value => !value.from || !value.to || value.from <= value.to;
-export const resultQuery = z.strictObject({...practiceResultFields,bankId:uuid.optional()})
+export const resultQuery = z.strictObject({...practiceResultFields,bankId:uuid.optional(),attemptType:z.enum(["course","free"]).optional()})
   .refine(validDateRange,"Start date must be on or before end date.");

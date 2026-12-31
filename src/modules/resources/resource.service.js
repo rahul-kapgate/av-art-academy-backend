@@ -2,6 +2,7 @@ import { db } from "../../config/database.js";
 import AppError from "../../utils/AppError.js";
 import * as store from "../../services/storage/storage.service.js";
 import * as repo from "./resource.repository.js";
+import {lockCategory,requireActiveCategory} from "./resource-category.service.js";
 
 const missing = () => new AppError("Resource not found.",404);
 const missingCourse = () => new AppError("Course not found.",404);
@@ -22,12 +23,15 @@ export function adminResource(row) {
 }
 export const listResources = repo.listResources;
 export const getResource = async id => adminResource(await requireResource(id));
-export const createResource = async (input,userId) => adminResource(await repo.createResource({
-  ...input,createdBy:userId,status:"draft",
-}));
+export const createResource = async (input,userId) => db.transaction(async tx => {
+  requireActiveCategory(await lockCategory(tx,input.categoryId));
+  return adminResource(await repo.createResource({...input,createdBy:userId,status:"draft"},tx));
+});
 export async function updateResource(id,input) {
   return db.transaction(async tx => {
+    const category = input.categoryId === undefined ? null : await lockCategory(tx,input.categoryId);
     const row = await requireResource(id,tx,true);
+    if (input.categoryId !== undefined && input.categoryId !== row.categoryId) requireActiveCategory(category);
     if (input.externalUrl !== undefined && row.resourceType !== "link") throw new AppError("Only link resources accept a URL.",400);
     if (input.status === "published" && row.resourceType !== "link" && !row.objectKey) {
       throw new AppError("Upload a file before publishing.",409);
