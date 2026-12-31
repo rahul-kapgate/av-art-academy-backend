@@ -81,7 +81,7 @@ export function createStudentService(database, { environment, clock = () => new 
             coalesce(sum(greatest(0,final_amount_paise-paid)),0)::text AS "outstandingPaise"
           FROM order_totals`);
         const [tests] = await rows(tx, sql`SELECT
-          (SELECT count(*)::int FROM mock_test_attempts WHERE user_id=${id} AND status IN ('submitted','expired')) AS "mock",
+          (SELECT count(*)::int FROM mock_test_attempts WHERE attempt_type='course' AND user_id=${id} AND status IN ('submitted','expired')) AS "mock",
           (SELECT count(*)::int FROM pyq_test_attempts WHERE user_id=${id} AND status IN ('submitted','expired')) AS "pyq",
           (SELECT count(*)::int FROM live_test_attempts WHERE user_id=${id} AND status IN ('submitted','expired')) AS "live"`);
         return { student, summary: { ...financial, paymentEnvironment: environment, completedTests: tests } };

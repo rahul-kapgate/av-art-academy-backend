@@ -1,0 +1,189 @@
+{
+  "parameters": [
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "attemptId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "get": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "Retrieve or resume attempt",
+    "description": "Authenticated student; no course enrollment required. Access is limited to the selected free test and the student\u2019s own attempts. Attempt limits apply; an expired attempt counts.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "courseId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "in_progress",
+                            "submitted",
+                            "expired"
+                          ]
+                        },
+                        "totalQuestions": {
+                          "type": "integer"
+                        },
+                        "durationMinutes": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "deadlineAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "score": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "correctCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "incorrectCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "unansweredCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "remainingSeconds": {
+                          "type": "integer"
+                        },
+                        "serverNow": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "questionText": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "text": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "difficulty": {
+                            "type": "string",
+                            "enum": [
+                              "easy",
+                              "medium",
+                              "hard"
+                            ]
+                          },
+                          "hasImage": {
+                            "type": "boolean"
+                          },
+                          "selectedOptionId": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "markedForReview": {
+                            "type": "boolean"
+                          },
+                          "answeredAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "404": {
+        "description": "Attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt closed, result not ready or question bank unavailable"
+      }
+    }
+  }
+}

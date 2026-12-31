@@ -28,7 +28,10 @@ function filters(query,pyq) {
     if(query.year!==undefined) clauses.push(sql`a.paper_year=${query.year}`);
     if(query.examDay==="none") clauses.push(sql`a.exam_day IS NULL`);
     else if(query.examDay!==undefined) clauses.push(sql`a.exam_day=${query.examDay}`);
-  } else if (query.bankId) clauses.push(sql`a.bank_id=${query.bankId}`);
+  } else {
+    if(query.bankId) clauses.push(sql`a.bank_id=${query.bankId}`);
+    if(query.attemptType) clauses.push(sql`a.attempt_type=${query.attemptType}`);
+  }
   if (query.status) clauses.push(sql`a.status=${query.status}`);
   // Date filters refer to the attempt's start date, inclusive in IST.
   if (query.from) clauses.push(sql`a.started_at >= (${query.from}::date::timestamp AT TIME ZONE 'Asia/Kolkata')`);
@@ -40,7 +43,7 @@ const attemptFieldsFor = (pyq,maxMarks) => sql`
   a.id AS "attemptId", a.user_id AS "userId", u.name, u.email,
   a.course_id AS "courseId", c.title AS "courseTitle",
   ${pyq ? sql`a.paper_id AS "paperId", a.paper_title AS "paperTitle", a.paper_year AS "paperYear", a.exam_day AS "examDay", a.total_marks AS "totalMarks"`
-    : sql`a.bank_id AS "bankId", b.name AS "bankName"`},
+    : sql`a.bank_id AS "bankId", b.name AS "bankName", a.attempt_type AS "attemptType", a.free_mock_test_id AS "freeMockTestId"`},
   a.status, a.total_questions AS "totalQuestions", a.duration_minutes AS "durationMinutes",
   a.started_at AS "startedAt", a.deadline_at AS "deadlineAt", a.completed_at AS "completedAt",
   a.score, a.correct_count AS "correctCount", a.incorrect_count AS "incorrectCount",

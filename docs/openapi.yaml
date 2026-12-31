@@ -299,6 +299,28 @@ paths:
     $ref: "./paths/pyq-attempts/result.yaml"
   /api/v1/me/courses/{courseId}/pyq-tests/attempts/{attemptId}/questions/{questionId}/image:
     $ref: "./paths/pyq-attempts/image.yaml"
+  /api/v1/free-mock-tests:
+    $ref: "./paths/free-mock/public.yaml"
+  /api/v1/me/free-mock-tests:
+    $ref: "./paths/free-mock/mine.yaml"
+  /api/v1/admin/free-mock-tests:
+    $ref: "./paths/free-mock/admin.yaml"
+  /api/v1/admin/free-mock-tests/{id}:
+    $ref: "./paths/free-mock/admin-update.yaml"
+  /api/v1/me/free-mock-tests/{testId}:
+    $ref: "./paths/free-mock/availability.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts:
+    $ref: "./paths/free-mock/attempts.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts/{attemptId}:
+    $ref: "./paths/free-mock/attempt.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts/{attemptId}/questions/{questionId}:
+    $ref: "./paths/free-mock/answer.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts/{attemptId}/submit:
+    $ref: "./paths/free-mock/submit.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts/{attemptId}/result:
+    $ref: "./paths/free-mock/result.yaml"
+  /api/v1/me/free-mock-tests/{testId}/attempts/{attemptId}/questions/{questionId}/image:
+    $ref: "./paths/free-mock/image.yaml"
   /api/v1/me/courses/{courseId}/mock-tests:
     $ref: "./paths/mock-attempts/availability.yaml"
   /api/v1/me/courses/{courseId}/mock-tests/attempts:

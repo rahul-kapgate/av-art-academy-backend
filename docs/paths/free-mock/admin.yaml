@@ -1,0 +1,127 @@
+{
+  "get": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "Admin: free mock tests, assigned bank options and conversion counts",
+    "responses": {
+      "200": {
+        "description": "Successful response"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "409": {
+        "description": "Conflict or unavailable test"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Role is not authorized"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ]
+  },
+  "post": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "Admin: create free mock test",
+    "responses": {
+      "201": {
+        "description": "Successful response"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "409": {
+        "description": "Conflict or unavailable test"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Role is not authorized"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "courseId",
+              "bankId",
+              "title",
+              "slug",
+              "description",
+              "questionsPerTest",
+              "durationMinutes",
+              "difficulty",
+              "maxAttempts",
+              "status"
+            ],
+            "properties": {
+              "courseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "bankId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "questionsPerTest": {
+                "type": "integer",
+                "example": 40
+              },
+              "durationMinutes": {
+                "type": "integer",
+                "example": 30
+              },
+              "difficulty": {
+                "type": "object",
+                "example": {
+                  "easy": 12,
+                  "medium": 20,
+                  "hard": 8
+                }
+              },
+              "maxAttempts": {
+                "type": "integer",
+                "example": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "archived"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

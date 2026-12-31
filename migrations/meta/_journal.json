@@ -197,6 +197,13 @@
       "when": 1798652762940,
       "tag": "0027_course_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798720719398,
+      "tag": "0028_free_mock_tests",
+      "breakpoints": true
     }
   ]
 }

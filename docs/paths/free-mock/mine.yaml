@@ -1,0 +1,30 @@
+{
+  "get": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "List available free tests and your previous tests",
+    "responses": {
+      "200": {
+        "description": "Successful response"
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "409": {
+        "description": "Conflict or unavailable test"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Role is not authorized"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ]
+  }
+}

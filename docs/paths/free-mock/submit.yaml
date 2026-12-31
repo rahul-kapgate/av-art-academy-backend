@@ -1,0 +1,134 @@
+{
+  "parameters": [
+    {
+      "name": "testId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    {
+      "name": "attemptId",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  ],
+  "post": {
+    "tags": [
+      "Free Mock Tests"
+    ],
+    "summary": "Submit mock test",
+    "description": "Authenticated student; no course enrollment required. Access is limited to the selected free test and the student\u2019s own attempts. Attempt limits apply; an expired attempt counts.",
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "courseId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "in_progress",
+                            "submitted",
+                            "expired"
+                          ]
+                        },
+                        "totalQuestions": {
+                          "type": "integer"
+                        },
+                        "durationMinutes": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "deadlineAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "score": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "correctCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "incorrectCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "unansweredCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "remainingSeconds": {
+                          "type": "integer"
+                        },
+                        "serverNow": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid input"
+      },
+      "401": {
+        "description": "Authentication required"
+      },
+      "403": {
+        "description": "Student role required"
+      },
+      "404": {
+        "description": "Attempt or question not found"
+      },
+      "409": {
+        "description": "Attempt closed, result not ready or question bank unavailable"
+      }
+    }
+  }
+}

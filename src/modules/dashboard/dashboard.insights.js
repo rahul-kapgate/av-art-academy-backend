@@ -11,7 +11,7 @@ const firstConfirmed = asOf => sql`
 const finished = (asOf, since) => sql`
   SELECT 'mock'::text AS type, a.id, a.user_id, a.course_id, a.completed_at, a.status,
     a.score, a.total_questions AS max_score
-  FROM mock_test_attempts a WHERE a.status IN ('submitted','expired')
+  FROM mock_test_attempts a WHERE a.attempt_type='course' AND a.status IN ('submitted','expired')
     AND a.completed_at>=${since}::timestamptz AND a.completed_at<=${asOf}::timestamptz
   UNION ALL
   SELECT 'pyq', a.id, a.user_id, a.course_id, a.completed_at, a.status, a.score, a.total_marks

@@ -18,7 +18,7 @@ export function createPerformanceService(database, { clock = () => new Date() } 
     const parts = {
       mock: sql`SELECT 'mock' AS type, a.id, a.course_id, 'Mock Test'::text AS title, NULL::int AS paper_year, NULL::int AS exam_day,
         a.completed_at, a.score, a.total_questions AS max_score, a.total_questions, a.correct_count, a.incorrect_count, a.unanswered_count
-        FROM mock_test_attempts a WHERE a.user_id=${userId} AND ${finished} ${course}`,
+        FROM mock_test_attempts a WHERE a.attempt_type='course' AND a.user_id=${userId} AND ${finished} ${course}`,
       pyq: sql`SELECT 'pyq', a.id, a.course_id, a.paper_title::text, a.paper_year, a.exam_day,
         a.completed_at, a.score, a.total_marks, a.total_questions, a.correct_count, a.incorrect_count, a.unanswered_count
         FROM pyq_test_attempts a WHERE a.user_id=${userId} AND ${finished} ${course}`,

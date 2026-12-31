@@ -770,11 +770,36 @@ export const paymentWebhookEvents = pgTable("payment_webhook_events", {
 
 // An attempt owns immutable question and scoring snapshots. Source questions may
 // later be edited or deleted without changing an existing attempt or its score.
+export const freeMockTests = pgTable("free_mock_tests", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  courseId: uuid("course_id").notNull(),
+  bankId: uuid("bank_id").notNull(),
+  title: varchar({length:180}).notNull(),
+  slug: varchar({length:200}).notNull(),
+  description: text().notNull(),
+  questionsPerTest: integer("questions_per_test").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  difficulty: jsonb().notNull(),
+  maxAttempts: integer("max_attempts").notNull(),
+  status: varchar({length:20}).default("draft").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at",{withTimezone:true,mode:"date"}).defaultNow().notNull(),
+}, t=>[
+  foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_free_mock_course"}).onDelete("restrict"),
+  foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_free_mock_bank"}).onDelete("restrict"),
+  unique("free_mock_slug_unique").on(t.slug),
+  check("free_mock_status_check",sql`status IN ('draft','published','archived')`),
+  check("free_mock_limits_check",sql`questions_per_test BETWEEN 1 AND 100 AND duration_minutes BETWEEN 1 AND 180 AND max_attempts BETWEEN 1 AND 20`),
+  check("free_mock_difficulty_check",sql`CASE WHEN jsonb_typeof(difficulty)='object' AND difficulty ?& ARRAY['easy','medium','hard'] AND jsonb_typeof(difficulty->'easy')='number' AND jsonb_typeof(difficulty->'medium')='number' AND jsonb_typeof(difficulty->'hard')='number' THEN (difficulty->>'easy')::numeric >= 0 AND (difficulty->>'medium')::numeric >= 0 AND (difficulty->>'hard')::numeric >= 0 AND (difficulty->>'easy')::numeric = trunc((difficulty->>'easy')::numeric) AND (difficulty->>'medium')::numeric = trunc((difficulty->>'medium')::numeric) AND (difficulty->>'hard')::numeric = trunc((difficulty->>'hard')::numeric) AND (difficulty->>'easy')::numeric+(difficulty->>'medium')::numeric+(difficulty->>'hard')::numeric=questions_per_test ELSE false END`),
+]).enableRLS();
+
 export const mockTestAttempts = pgTable("mock_test_attempts", {
   id: uuid().defaultRandom().primaryKey().notNull(),
   userId: uuid("user_id"),
   courseId: uuid("course_id").notNull(),
   bankId: uuid("bank_id"),
+  attemptType: varchar("attempt_type",{length:10}).default("course").notNull(),
+  freeMockTestId: uuid("free_mock_test_id"),
   status: varchar({length:20}).default("in_progress").notNull(),
   totalQuestions: integer("total_questions").notNull(),
   durationMinutes: integer("duration_minutes").notNull(),
@@ -791,7 +816,11 @@ export const mockTestAttempts = pgTable("mock_test_attempts", {
   foreignKey({columns:[t.userId],foreignColumns:[users.id],name:"fk_mock_attempt_user"}).onDelete("set null"),
   foreignKey({columns:[t.courseId],foreignColumns:[courses.id],name:"fk_mock_attempt_course"}).onDelete("restrict"),
   foreignKey({columns:[t.bankId],foreignColumns:[mockQuestionBanks.id],name:"fk_mock_attempt_bank"}).onDelete("set null"),
-  uniqueIndex("mock_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL`),
+  foreignKey({columns:[t.freeMockTestId],foreignColumns:[freeMockTests.id],name:"fk_mock_attempt_free_test"}).onDelete("restrict"),
+  check("mock_attempt_type_check",sql`(attempt_type='course' AND free_mock_test_id IS NULL) OR (attempt_type='free' AND free_mock_test_id IS NOT NULL)`),
+  uniqueIndex("mock_attempt_one_active").on(t.userId,t.courseId).where(sql`status = 'in_progress' AND user_id IS NOT NULL AND attempt_type='course'`),
+  uniqueIndex("mock_free_attempt_one_active").on(t.userId,t.freeMockTestId).where(sql`status='in_progress' AND user_id IS NOT NULL AND attempt_type='free'`),
+  index("idx_mock_free_attempt_user_test").on(t.userId,t.freeMockTestId).where(sql`attempt_type='free'`),
   index("idx_mock_attempt_user_course_created").on(t.userId,t.courseId,t.createdAt),
   index("idx_mock_attempt_course").on(t.courseId),
   index("idx_mock_attempt_deadline").on(t.deadlineAt).where(sql`status = 'in_progress'`),
